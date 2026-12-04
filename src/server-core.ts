@@ -9,7 +9,9 @@ import {
   DeleteNote,
   EditFolder,
   EditNote,
+  EditNoteTags,
   ListNotebooks,
+  ListTags,
   ReadMultiNote,
   ReadNote,
   ReadNotebook,
@@ -40,6 +42,8 @@ export class JoplinServerManager {
     editFolder: EditFolder
     deleteNote: DeleteNote
     deleteFolder: DeleteFolder
+    listTags: ListTags
+    editNoteTags: EditNoteTags
   }
 
   constructor(config: JoplinServerConfig) {
@@ -62,6 +66,8 @@ export class JoplinServerManager {
       editFolder: new EditFolder(this.apiClient),
       deleteNote: new DeleteNote(this.apiClient),
       deleteFolder: new DeleteFolder(this.apiClient),
+      listTags: new ListTags(this.apiClient),
+      editNoteTags: new EditNoteTags(this.apiClient),
     }
   }
 
@@ -138,6 +144,7 @@ export class JoplinServerManager {
     parent_id?: string | undefined
     is_todo?: boolean | undefined
     image_data_url?: string | undefined
+    tags?: string[] | undefined
   }): Promise<string> {
     await this.ensureConnected()
     return await this.tools.createNote.call(params)
@@ -183,6 +190,20 @@ export class JoplinServerManager {
   }): Promise<string> {
     await this.ensureConnected()
     return await this.tools.deleteFolder.call(params)
+  }
+
+  async listTags(): Promise<string> {
+    await this.ensureConnected()
+    return await this.tools.listTags.call()
+  }
+
+  async editNoteTags(params: {
+    note_id: string
+    add?: string[] | undefined
+    remove?: string[] | undefined
+  }): Promise<string> {
+    await this.ensureConnected()
+    return await this.tools.editNoteTags.call(params)
   }
 
   async sync(): Promise<string> {
