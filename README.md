@@ -287,20 +287,28 @@ Find your Windows IP with `ipconfig` on Windows or `cat /etc/resolv.conf | grep 
 
 ## Available Tools
 
-| Tool             | Description                                      |
-| ---------------- | ------------------------------------------------ |
-| `list_notebooks` | Retrieve the complete notebook hierarchy         |
-| `search_notes`   | Search for notes by query string                 |
-| `read_notebook`  | Read contents of a specific notebook             |
-| `read_note`      | Read full content of a specific note             |
-| `read_multinote` | Read multiple notes at once                      |
-| `create_note`    | Create a new note                                |
-| `create_folder`  | Create a new notebook                            |
-| `edit_note`      | Edit an existing note                            |
-| `edit_folder`    | Edit an existing notebook                        |
-| `delete_note`    | Delete a note (requires confirmation)            |
-| `delete_folder`  | Delete a notebook (requires confirmation)        |
-| `sync`           | Trigger sync (auto-syncs every 5 min by default) |
+| Tool                    | Description                                                                         |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| `list_notebooks`        | Retrieve the complete notebook hierarchy                                            |
+| `search_notes`          | Search for notes by query string (all result pages)                                 |
+| `read_notebook`         | Read contents of a specific notebook (all notes)                                    |
+| `read_note`             | Read full content of a specific note, with its tags                                 |
+| `read_multinote`        | Read multiple notes at once                                                         |
+| `create_note`           | Create a new note, optionally with tags                                             |
+| `create_folder`         | Create a new notebook                                                               |
+| `edit_note`             | Edit an existing note                                                               |
+| `edit_folder`           | Edit an existing notebook                                                           |
+| `delete_note`           | Delete a note (requires confirmation)                                               |
+| `delete_folder`         | Delete a notebook (requires confirmation)                                           |
+| `list_tags`             | List all tags                                                                       |
+| `edit_note_tags`        | Add or remove tags on a note (missing tags are created)                             |
+| `list_note_attachments` | List the files attached to a note                                                   |
+| `download_attachment`   | Read an attachment: text, image, or PDF (text, or page images for scans)            |
+| `attach_file`           | Attach a file from a public URL or small base64 data, linked at the end of the note |
+| `sync`                  | Trigger sync (auto-syncs every 5 min by default)                                    |
+
+PDF reading uses `pdftotext` and `pdftoppm` from poppler-utils, which the Docker image includes. Elsewhere,
+install poppler to read PDFs; the other tools work without it.
 
 ## Development
 
