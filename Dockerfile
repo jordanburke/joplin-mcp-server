@@ -6,7 +6,7 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
-RUN pnpm build && npm pack --pack-destination /out
+RUN pnpm build && mkdir -p /out && npm pack --pack-destination /out
 
 FROM node:22-alpine
 COPY --from=build /out/*.tgz /tmp/
