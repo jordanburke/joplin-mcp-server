@@ -1,13 +1,16 @@
-FROM node:22-alpine
-
-RUN npm install -g joplin
-
-WORKDIR /app
-
+# Builds the server from this checkout, so no prebuilt dist/ is needed.
+# Installs the `joplin-mcp-server` command globally, next to the Joplin CLI used by the sidecar.
+FROM node:22-alpine AS build
+WORKDIR /src
+RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN corepack enable && pnpm install --frozen-lockfile --prod
+RUN pnpm install --frozen-lockfile
+COPY . .
+RUN pnpm build && npm pack --pack-destination /out
 
-COPY dist/ dist/
+FROM node:22-alpine
+COPY --from=build /out/*.tgz /tmp/
+RUN npm install -g joplin /tmp/*.tgz && rm -f /tmp/*.tgz
 
 ENV JOPLIN_TOKEN=""
 ENV JOPLIN_SYNC_TARGET=""
@@ -20,4 +23,4 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget -qO- http://127.0.0.1:3000/health || exit 1
 
-ENTRYPOINT ["node", "dist/index.js", "--transport", "http", "--http-host", "0.0.0.0"]
+ENTRYPOINT ["joplin-mcp-server", "--transport", "http"]
