@@ -10,6 +10,8 @@ RUN pnpm build && mkdir -p /out && npm pack --pack-destination /out
 
 FROM node:22-alpine
 COPY --from=build /out/*.tgz /tmp/
+# poppler-utils: pdftotext and pdftoppm, so download_attachment can read PDFs
+RUN apk add --no-cache poppler-utils
 RUN npm install -g joplin /tmp/*.tgz && rm -f /tmp/*.tgz
 
 ENV JOPLIN_TOKEN=""

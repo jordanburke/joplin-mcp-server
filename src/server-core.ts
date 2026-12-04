@@ -3,13 +3,16 @@ import { Either } from "functype"
 import JoplinAPIClient from "./lib/joplin-api-client.js"
 import type { JoplinSidecar } from "./lib/joplin-sidecar.js"
 import {
+  AttachFile,
   CreateFolder,
   CreateNote,
   DeleteFolder,
   DeleteNote,
+  DownloadAttachment,
   EditFolder,
   EditNote,
   EditNoteTags,
+  ListNoteAttachments,
   ListNotebooks,
   ListTags,
   ReadMultiNote,
@@ -18,6 +21,8 @@ import {
   SearchNotes,
   ToolError,
 } from "./lib/tools/index.js"
+import type { AttachFileOptions } from "./lib/tools/attach-file.js"
+import type { AttachmentContent } from "./lib/tools/download-attachment.js"
 
 export type JoplinServerConfig = {
   host: string
@@ -44,6 +49,9 @@ export class JoplinServerManager {
     deleteFolder: DeleteFolder
     listTags: ListTags
     editNoteTags: EditNoteTags
+    listNoteAttachments: ListNoteAttachments
+    downloadAttachment: DownloadAttachment
+    attachFile: AttachFile
   }
 
   constructor(config: JoplinServerConfig) {
@@ -68,6 +76,9 @@ export class JoplinServerManager {
       deleteFolder: new DeleteFolder(this.apiClient),
       listTags: new ListTags(this.apiClient),
       editNoteTags: new EditNoteTags(this.apiClient),
+      listNoteAttachments: new ListNoteAttachments(this.apiClient),
+      downloadAttachment: new DownloadAttachment(this.apiClient),
+      attachFile: new AttachFile(this.apiClient),
     }
   }
 
@@ -204,6 +215,21 @@ export class JoplinServerManager {
   }): Promise<string> {
     await this.ensureConnected()
     return await this.tools.editNoteTags.call(params)
+  }
+
+  async listNoteAttachments(noteId: string): Promise<string> {
+    await this.ensureConnected()
+    return await this.tools.listNoteAttachments.call(noteId)
+  }
+
+  async downloadAttachment(resourceId: string): Promise<AttachmentContent> {
+    await this.ensureConnected()
+    return await this.tools.downloadAttachment.read(resourceId)
+  }
+
+  async attachFile(params: AttachFileOptions): Promise<string> {
+    await this.ensureConnected()
+    return await this.tools.attachFile.call(params)
   }
 
   async sync(): Promise<string> {
