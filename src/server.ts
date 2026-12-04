@@ -29,7 +29,7 @@ export type HttpServerOptions = {
 /** The Joplin MCP server, with every tool registered. Both transports serve this same server. */
 // No telemetry: a tool call's input and output are the user's notes, and nothing should copy them to disk.
 export function createJoplinServer(manager: JoplinServerManager): SomaServerInstance {
-  // The `info` introspection tool is left out, so the tool list is exactly Joplin's 12 tools.
+  // The `info` introspection tool is left out, so the tool list is exactly Joplin's 14 tools.
   const server = createServer({
     name: "joplin-mcp-server",
     version: __VERSION__,
@@ -97,6 +97,7 @@ export function createJoplinServer(manager: JoplinServerManager): SomaServerInst
       parent_id: z.string().optional().describe("ID of parent notebook"),
       is_todo: z.boolean().optional().describe("Whether this is a todo note"),
       image_data_url: z.string().optional().describe("Base64 encoded image data URL"),
+      tags: z.array(z.string()).optional().describe("Tag names to apply to the new note (created if missing)"),
     }),
     execute: (args) => runWithUserError(() => manager.createNote(args)),
   })
@@ -162,6 +163,26 @@ export function createJoplinServer(manager: JoplinServerManager): SomaServerInst
       force: z.boolean().optional().describe("Force delete even if folder has contents"),
     }),
     execute: (args) => runWithUserError(() => manager.deleteFolder(args)),
+  })
+
+  // Add list_tags tool
+  server.addTool({
+    name: "list_tags",
+    description: "List all tags in Joplin",
+    parameters: z.object({}),
+    execute: () => runWithUserError(() => manager.listTags()),
+  })
+
+  // Add edit_note_tags tool
+  server.addTool({
+    name: "edit_note_tags",
+    description: "Add and/or remove tags on a note. Tags that do not exist yet are created.",
+    parameters: z.object({
+      note_id: z.string().describe("ID of the note"),
+      add: z.array(z.string()).optional().describe("Tag names to add"),
+      remove: z.array(z.string()).optional().describe("Tag names to remove"),
+    }),
+    execute: (args) => runWithUserError(() => manager.editNoteTags(args)),
   })
 
   // Add sync tool
