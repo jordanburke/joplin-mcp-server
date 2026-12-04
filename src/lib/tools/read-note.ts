@@ -1,6 +1,7 @@
 import { statusOf } from "../joplin-api-client.js"
 import type { JoplinFolder, JoplinNote } from "./base-tool.js"
 import BaseTool, { extractJoplinErrorMessage, ToolError } from "./base-tool.js"
+import { formatNoteTags } from "./tag-helpers.js"
 
 class ReadNote extends BaseTool {
   async call(noteId: string): Promise<string> {
@@ -55,6 +56,7 @@ class ReadNote extends BaseTool {
       resultLines.push(`# Note: "${note.title}"`)
       resultLines.push(`Note ID: ${note.id}`)
       resultLines.push(`Notebook: ${notebookInfo}`)
+      resultLines.push(`Tags: ${await formatNoteTags(this.apiClient, note.id)}`)
 
       // Add todo status if applicable
       if (note.is_todo) {
