@@ -111,14 +111,20 @@ const toRequestError = (
   }
 }
 
+const FILE_TIMEOUT_MS = 120_000
+
+type BinaryFile = { data: Uint8Array; mime: string | undefined }
+
 class JoplinAPIClient {
   private readonly baseURL: string
   private readonly token: string
   private readonly http: ReturnType<typeof Http.client>
+  private readonly fetchImpl: typeof globalThis.fetch
 
   constructor({ host = "127.0.0.1", port = 41184, token, fetch }: JoplinAPIClientConfig) {
     this.baseURL = `http://${host}:${port}`
     this.token = token
+    this.fetchImpl = fetch ?? globalThis.fetch
     this.http = Http.client({ baseUrl: this.baseURL, ...(fetch ? { fetch } : {}) })
   }
 
@@ -172,6 +178,75 @@ class JoplinAPIClient {
     return this.send<T>("PUT", path, { body, query: options.query })
   }
 
+  /**
+   * GET a binary body, such as `/resources/:id/file`. Refuses a body over `maxBytes`, checked on the
+   * Content-Length header first and again on what arrived.
+   */
+  async getBinary(path: string, maxBytes: number): Promise<Either<Error, BinaryFile>> {
+    try {
+      const url = `${this.baseURL}${path}?${new URLSearchParams({ token: this.token }).toString()}`
+      const response = await this.fetchImpl(url, { signal: AbortSignal.timeout(FILE_TIMEOUT_MS) })
+      if (!response.ok) {
+        return Left(
+          new JoplinRequestError(
+            `Request failed with status code ${response.status}`,
+            path,
+            response.status,
+            parseBody(await response.text()),
+          ),
+        )
+      }
+      const declared = Number(response.headers.get("content-length") ?? "0")
+      if (declared > maxBytes) {
+        return Left(new JoplinRequestError(`The file is ${declared} bytes, over the ${maxBytes} byte limit`, path))
+      }
+      const data = new Uint8Array(await response.arrayBuffer())
+      if (data.byteLength > maxBytes) {
+        return Left(
+          new JoplinRequestError(`The file is ${data.byteLength} bytes, over the ${maxBytes} byte limit`, path),
+        )
+      }
+      return Right({ data, mime: response.headers.get("content-type") ?? undefined })
+    } catch (defect: unknown) {
+      const message = defect instanceof Error ? causeMessage(defect) : String(defect)
+      return Left(new JoplinRequestError(redact(message, this.token), path))
+    }
+  }
+
+  /** POST a multipart form with a `props` JSON field and a `data` file, the way `POST /resources` takes a file. */
+  async postFile<T = unknown>(
+    path: string,
+    props: Record<string, unknown>,
+    file: { data: Uint8Array; filename: string; mime: string },
+  ): Promise<Either<Error, T>> {
+    try {
+      const form = new FormData()
+      form.append("props", JSON.stringify(props))
+      form.append("data", new Blob([file.data as BlobPart], { type: file.mime }), file.filename)
+      const url = `${this.baseURL}${path}?${new URLSearchParams({ token: this.token }).toString()}`
+      const response = await this.fetchImpl(url, {
+        method: "POST",
+        body: form,
+        signal: AbortSignal.timeout(FILE_TIMEOUT_MS),
+      })
+      const text = await response.text()
+      if (!response.ok) {
+        return Left(
+          new JoplinRequestError(
+            `Request failed with status code ${response.status}`,
+            path,
+            response.status,
+            parseBody(text),
+          ),
+        )
+      }
+      return Right(parseBody(text) as T)
+    } catch (defect: unknown) {
+      const message = defect instanceof Error ? causeMessage(defect) : String(defect)
+      return Left(new JoplinRequestError(redact(message, this.token), path))
+    }
+  }
+
   private async send<T>(
     method: HttpMethod,
     path: string,
@@ -200,4 +275,4 @@ class JoplinAPIClient {
 
 export default JoplinAPIClient
 export { joplinErrorOf, JoplinRequestError, pathOf, statusOf }
-export type { JoplinAPIClientConfig, JoplinAPIResponse, RequestOptions }
+export type { BinaryFile, JoplinAPIClientConfig, JoplinAPIResponse, RequestOptions }
