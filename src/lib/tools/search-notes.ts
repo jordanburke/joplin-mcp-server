@@ -3,6 +3,7 @@ import BaseTool, { ToolError } from "./base-tool.js"
 
 type SearchResult = {
   items: JoplinNote[]
+  has_more?: boolean
 }
 
 class SearchNotes extends BaseTool {
@@ -21,6 +22,19 @@ class SearchNotes extends BaseTool {
           },
         }),
       )
+
+      // Joplin answers one page (100 notes) at a time: keep asking while it says there is more.
+      let more = searchResults?.has_more === true
+      for (let page = 2; more && Array.isArray(searchResults.items); page++) {
+        const next = this.unwrap(
+          await this.apiClient.get<SearchResult>("/search", {
+            query: { query, fields: "id,title,body,parent_id,updated_time", page },
+          }),
+        )
+        if (!next || !Array.isArray(next.items)) break
+        searchResults.items = [...searchResults.items, ...next.items]
+        more = next.has_more === true
+      }
 
       // Handle case where the API doesn't return the expected structure
       if (!searchResults || typeof searchResults !== "object") {
