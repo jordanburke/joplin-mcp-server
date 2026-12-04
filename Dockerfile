@@ -19,6 +19,8 @@ ENV JOPLIN_SYNC_TARGET=""
 ENV JOPLIN_SYNC_PATH=""
 ENV JOPLIN_SYNC_USERNAME=""
 ENV JOPLIN_SYNC_PASSWORD=""
+# Listen on every interface inside the container, as before. Set JOPLIN_MCP_HTTP_HOST to narrow it (e.g. ::1).
+ENV JOPLIN_MCP_HTTP_HOST="0.0.0.0"
 
 EXPOSE 3000
 
