@@ -4,6 +4,7 @@ import BaseTool, { extractJoplinErrorMessage, ToolError } from "./base-tool.js"
 
 type NotebookNotesResponse = {
   items: JoplinNote[]
+  has_more?: boolean
 }
 
 class ReadNotebook extends BaseTool {
@@ -37,6 +38,19 @@ class ReadNotebook extends BaseTool {
           query: { fields: "id,title,updated_time,is_todo,todo_completed" },
         }),
       )
+
+      // Joplin answers one page (100 notes) at a time: keep asking while it says there is more.
+      let more = notes?.has_more === true
+      for (let page = 2; more && Array.isArray(notes.items); page++) {
+        const next = this.unwrap(
+          await this.apiClient.get<NotebookNotesResponse>(`/folders/${notebookId}/notes`, {
+            query: { fields: "id,title,updated_time,is_todo,todo_completed", page },
+          }),
+        )
+        if (!next || !Array.isArray(next.items)) break
+        notes.items = [...notes.items, ...next.items]
+        more = next.has_more === true
+      }
 
       const notesLoadError = extractJoplinErrorMessage(notes)
       if (notesLoadError !== undefined) {

@@ -8,6 +8,7 @@ const manager: Record<string, ReturnType<typeof vi.fn>> = {
   listNotebooks: vi.fn(),
   readNote: vi.fn(),
   searchNotes: vi.fn(),
+  downloadAttachment: vi.fn(),
 }
 
 vi.stubGlobal("__VERSION__", "9.9.9")
@@ -17,13 +18,18 @@ const { createJoplinServer } = await import("../../src/server.js")
 const MCP_URL = new URL("http://joplin.test/mcp")
 
 const EXPECTED_TOOLS = [
+  "attach_file",
   "create_folder",
   "create_note",
   "delete_folder",
   "delete_note",
+  "download_attachment",
   "edit_folder",
   "edit_note",
+  "edit_note_tags",
+  "list_note_attachments",
   "list_notebooks",
+  "list_tags",
   "read_multinote",
   "read_note",
   "read_notebook",
@@ -52,9 +58,27 @@ describe("Joplin MCP server (somamcp)", () => {
     await client.close()
   })
 
-  it("lists the 12 Joplin tools, without somamcp's info tool", async () => {
+  it("lists the 17 Joplin tools, without somamcp's info tool", async () => {
     const { tools } = await client.listTools()
     expect(tools.map((t) => t.name).sort()).toEqual(EXPECTED_TOOLS)
+  })
+
+  it("returns a downloaded attachment as text plus image parts", async () => {
+    manager.downloadAttachment.mockResolvedValue({
+      text: "Attachment: scan.pdf",
+      images: [{ data: "AAAA", mimeType: "image/png" }],
+    })
+
+    const result = (await client.callTool({
+      name: "download_attachment",
+      arguments: { attachment_id: "92b33716502a4b34acba715cc6101617" },
+    })) as TextResult
+
+    expect(manager.downloadAttachment).toHaveBeenCalledWith("92b33716502a4b34acba715cc6101617")
+    expect(result.content).toEqual([
+      { type: "text", text: "Attachment: scan.pdf" },
+      { type: "image", data: "AAAA", mimeType: "image/png" },
+    ])
   })
 
   it("passes tool arguments through and returns the tool's text", async () => {

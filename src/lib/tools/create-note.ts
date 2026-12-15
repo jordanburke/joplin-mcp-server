@@ -1,6 +1,7 @@
 import { joplinErrorOf, statusOf } from "../joplin-api-client.js"
 import type { JoplinFolder, JoplinNote } from "./base-tool.js"
 import BaseTool, { extractJoplinErrorMessage, ToolError } from "./base-tool.js"
+import { attachTag, cleanTagNames, ensureTag, listAllTags } from "./tag-helpers.js"
 
 type CreateNoteOptions = {
   title?: string | undefined
@@ -9,6 +10,7 @@ type CreateNoteOptions = {
   parent_id?: string | undefined
   is_todo?: boolean | undefined
   image_data_url?: string | undefined
+  tags?: string[] | undefined
 }
 
 type CreateNoteResponse = JoplinNote
@@ -31,7 +33,8 @@ class CreateNote extends BaseTool {
 
     try {
       // Prepare the request body
-      const requestBody: CreateNoteOptions = {}
+      const tags = options.tags
+      const requestBody: Omit<CreateNoteOptions, "tags"> = {}
 
       if (options.title) requestBody.title = options.title
       if (options.body) requestBody.body = options.body
@@ -55,6 +58,23 @@ class CreateNote extends BaseTool {
           `Failed to create note: Joplin API returned an unexpected response (no note id). Raw response: ${JSON.stringify(createdNote)}`,
         )
       }
+
+      // Apply tags. A tag failure must not hide that the note itself was created.
+      const tagNames = cleanTagNames(tags)
+      const tagOutcome = await (async (): Promise<string | undefined> => {
+        if (tagNames.length === 0) return undefined
+        try {
+          const known = await listAllTags(this.apiClient)
+          for (const name of tagNames) {
+            const tag = await ensureTag(this.apiClient, name, known)
+            await attachTag(this.apiClient, tag.id, createdNote.id)
+          }
+          return tagNames.join(", ")
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : "Unknown error"
+          return `FAILED to apply tags (${message}). Use edit_note_tags to retry.`
+        }
+      })()
 
       // Get notebook info if available
       const notebookInfo = await (async (): Promise<string> => {
@@ -85,6 +105,9 @@ class CreateNote extends BaseTool {
 
       if (createdNote.is_todo) {
         resultLines.push(`   Type: Todo item`)
+      }
+      if (tagOutcome !== undefined) {
+        resultLines.push(`   Tags: ${tagOutcome}`)
       }
 
       const createdDate = this.formatDate(createdNote.created_time)
