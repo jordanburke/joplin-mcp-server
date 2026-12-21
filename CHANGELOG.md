@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Node 22.12 or newer is now required (was 22.0). somamcp 2.21 depends on hono 5, which needs
   22.12. Upgrade Node if you run an older 22.x.
 
+### Fixed
+
+- `pnpm build:mcpb` failed on Windows with `spawnSync npm ENOENT`. It now runs npm and npx
+  through a shell there. Build the bundle on Windows to get Windows copies of the native modules.
+
 ## [2.4.0] - 2026-11-26
 
 ### Changed
