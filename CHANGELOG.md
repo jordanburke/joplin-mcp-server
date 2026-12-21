@@ -7,15 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-21
+
 ### Changed
 
+- Dependencies bumped: functype 2.6.0 and somamcp 2.21.0 ([#23]).
 - Node 22.12 or newer is now required (was 22.0). somamcp 2.21 depends on hono 5, which needs
   22.12. Upgrade Node if you run an older 22.x.
 
 ### Fixed
 
 - `pnpm build:mcpb` failed on Windows with `spawnSync npm ENOENT`. It now runs npm and npx
-  through a shell there. Build the bundle on Windows to get Windows copies of the native modules.
+  through a shell there. Build the bundle on Windows to get Windows copies of the native modules ([#24]).
 
 ## [2.4.0] - 2026-11-26
 
@@ -157,7 +160,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Earlier releases predate this changelog; see the
 [release history](https://github.com/jordanburke/joplin-mcp-server/releases) for details.
 
-[unreleased]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.4.0...HEAD
+[unreleased]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.3.3...v2.4.0
 [2.3.3]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.3.2...v2.3.3
 [2.3.2]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.3.1...v2.3.2
@@ -175,3 +179,5 @@ Earlier releases predate this changelog; see the
 [#7]: https://github.com/jordanburke/joplin-mcp-server/pull/7
 [#8]: https://github.com/jordanburke/joplin-mcp-server/pull/8
 [#9]: https://github.com/jordanburke/joplin-mcp-server/issues/9
+[#23]: https://github.com/jordanburke/joplin-mcp-server/pull/23
+[#24]: https://github.com/jordanburke/joplin-mcp-server/pull/24
