@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Node 22.12 or newer is now required (was 22.0). somamcp 2.21 depends on hono 5, which needs
+  22.12. Upgrade Node if you run an older 22.x.
+
 ## [2.4.0] - 2026-11-26
 
 ### Changed
