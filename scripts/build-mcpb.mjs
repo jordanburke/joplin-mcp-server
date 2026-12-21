@@ -14,10 +14,10 @@ const stage = join(root, ".mcpb-build")
 const out = join(root, `${pkg.name}-${pkg.version}.mcpb`)
 
 // On Windows npm and npx are .cmd shims, which Node will only start through a shell.
-const quote = (arg) => (/\s/.test(arg) ? `"${arg}"` : arg)
+// cmd.exe splits on spaces and treats & and ^ as syntax, so every argument is quoted.
 const run = (cmd, args, cwd) =>
   process.platform === "win32"
-    ? execSync([cmd, ...args].map(quote).join(" "), { cwd, stdio: "inherit" })
+    ? execSync([cmd, ...args.map((arg) => `"${arg}"`)].join(" "), { cwd, stdio: "inherit" })
     : execFileSync(cmd, args, { cwd, stdio: "inherit" })
 
 if (!existsSync(join(root, "dist", "bin.js"))) {
