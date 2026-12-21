@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `pnpm build:mcpb` failed on Windows with `spawnSync npm ENOENT`. On Windows it now runs npm
+  and npx through a shell, so a bundle built there gets Windows copies of the native modules.
+
 ## [2.4.0] - 2026-11-26
 
 ### Changed

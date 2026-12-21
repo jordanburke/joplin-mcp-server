@@ -3,7 +3,7 @@
 // node_modules (including the Joplin CLI, which the sidecar spawns). Packing the
 // repo root directly would zip the entire dev tree, so we stage a clean directory
 // and run a fresh production install there.
-import { execFileSync } from "child_process"
+import { execFileSync, execSync } from "child_process"
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs"
 import { dirname, join } from "path"
 import { fileURLToPath } from "url"
@@ -13,7 +13,12 @@ const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
 const stage = join(root, ".mcpb-build")
 const out = join(root, `${pkg.name}-${pkg.version}.mcpb`)
 
-const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: "inherit" })
+// On Windows npm and npx are .cmd shims, which Node will only start through a shell.
+const quote = (arg) => (/\s/.test(arg) ? `"${arg}"` : arg)
+const run = (cmd, args, cwd) =>
+  process.platform === "win32"
+    ? execSync([cmd, ...args].map(quote).join(" "), { cwd, stdio: "inherit" })
+    : execFileSync(cmd, args, { cwd, stdio: "inherit" })
 
 if (!existsSync(join(root, "dist", "bin.js"))) {
   throw new Error("dist/ is not built — run `pnpm build` first")
