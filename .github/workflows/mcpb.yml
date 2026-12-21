@@ -1,0 +1,108 @@
+# Builds the Claude Desktop bundles (.mcpb). sqlite3 and keytar ship native binaries, so a bundle
+# runs only on the OS and CPU that built it: each runner below builds its own.
+#
+# publish.yml calls this after a release and attaches the bundles to it. A pull request that touches
+# the bundle's inputs, or a manual run, builds them as run artifacts only.
+
+name: Build MCPB bundles
+
+on:
+  workflow_call:
+    inputs:
+      release-tag:
+        description: "Attach the bundles to this GitHub release"
+        type: string
+        required: true
+  workflow_dispatch:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/mcpb.yml"
+      - "scripts/build-mcpb.mjs"
+      - "manifest.json"
+      - "package.json"
+      - "pnpm-lock.yaml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # dist/ is plain JavaScript, so it's built once, on Linux, where the repo's scripts run.
+  dist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6.1.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.20.0"
+          cache: pnpm
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y libsecret-1-dev
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 1
+
+  bundle:
+    needs: dist
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-latest is Apple Silicon; Intel Macs get no bundle.
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.20.0"
+      - name: Install system dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libsecret-1-dev
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      # The script installs only production dependencies into a staging folder, with npm, so the
+      # repo's dev tooling never runs on Windows or macOS.
+      - name: Build bundle
+        run: node scripts/build-mcpb.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mcpb-${{ runner.os }}
+          path: "*.mcpb"
+          if-no-files-found: error
+          # The upload keeps the file as is; a .mcpb is already a zip.
+          compression-level: 0
+          retention-days: 14
+
+  attach:
+    if: ${{ inputs.release-tag != '' && !cancelled() }}
+    needs: bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mcpb-*
+          merge-multiple: true
+          path: bundles/
+      - name: Attach bundles to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release-tag }}
+        run: |
+          ls -l bundles/
+          gh release upload "$TAG" bundles/*.mcpb --clobber --repo "$GITHUB_REPOSITORY"

@@ -115,3 +115,12 @@ jobs:
 
       - name: Publish to MCP Registry
         run: ./mcp-publisher publish
+
+  # After the npm and registry publish, so a failed bundle can't hold the release back.
+  bundles:
+    needs: publish
+    uses: ./.github/workflows/mcpb.yml
+    with:
+      release-tag: ${{ github.ref_name }}
+    permissions:
+      contents: write
