@@ -85,22 +85,22 @@
   },
   "dependencies": {
     "dotenv": "^18.0.10",
-    "functype": "^2.2.1",
-    "functype-os": "^2.2.1",
+    "functype": "^2.6.0",
+    "functype-os": "^2.6.0",
     "joplin": "^3.7.1",
-    "somamcp": "^2.11.1",
+    "somamcp": "^2.21.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "@types/node": "^22.20.7",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@types/node": "^22.20.8",
     "cross-env": "^10.1.0",
-    "rimraf": "^6.1.4",
+    "rimraf": "^6.1.5",
     "ts-builds": "^5.0.0",
-    "tsdown": "^0.23.7",
-    "tsx": "^4.23.15",
+    "tsdown": "^0.23.11",
+    "tsx": "^4.23.16",
     "vitest": "^5.1.2"
   },
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.30.1",
   "mcpName": "io.github.jordanburke/joplin-mcp-server"
 }
