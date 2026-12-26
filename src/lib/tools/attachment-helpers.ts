@@ -96,6 +96,8 @@ type PdfContent = { text: string; pages: Uint8Array[]; note?: string }
 
 const MAX_TEXT_CHARS = 50_000
 const MAX_PAGE_IMAGES = 3
+/** Longest side of a page image. A fixed size, so a PDF with a huge page cannot exhaust memory. */
+const PAGE_IMAGE_PIXELS = 1400
 /** Poppler can hang on a malformed file, so each run is killed after this long. */
 const POPPLER_LIMITS = { timeout: 30_000, killSignal: "SIGKILL" } as const
 
@@ -134,8 +136,8 @@ const extractPdf = async (data: Uint8Array): Promise<PdfContent> => {
     try {
       await execFileAsync("pdftoppm", [
         "-png",
-        "-r",
-        "100",
+        "-scale-to",
+        String(PAGE_IMAGE_PIXELS),
         "-f",
         "1",
         "-l",

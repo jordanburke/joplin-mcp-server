@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The Docker image exited at startup unless a sync target was set. A blank `JOPLIN_SYNC_*` variable now
+  counts as unset ([#21]).
 - `read_notebook` stopped at 100 notes. It now lists every note in the notebook ([#21]).
 
 ## [2.5.0] - 2026-12-21

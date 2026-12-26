@@ -127,7 +127,7 @@ const fetchRemoteFile = async (
     }
     const data = await readCapped(response, maxBytes)
     if (!data) throw new ToolError(tooLarge)
-    return { data, mime: response.headers["content-type"]?.split(";")[0]?.trim(), name: nameFromUrl(url) }
+    return { data, mime: response.headers["content-type"]?.split(";")[0]?.trim().toLowerCase(), name: nameFromUrl(url) }
   }
   return follow(parseUrl(rawUrl), MAX_REDIRECTS)
 }

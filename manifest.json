@@ -81,6 +81,26 @@
       "description": "Delete a notebook"
     },
     {
+      "name": "list_tags",
+      "description": "List every tag"
+    },
+    {
+      "name": "edit_note_tags",
+      "description": "Add or remove tags on a note"
+    },
+    {
+      "name": "list_note_attachments",
+      "description": "List the files attached to a note"
+    },
+    {
+      "name": "download_attachment",
+      "description": "Read an attachment: text, image or PDF"
+    },
+    {
+      "name": "attach_file",
+      "description": "Attach a file to a note"
+    },
+    {
       "name": "sync",
       "description": "Trigger an on-demand sync with the configured sync target"
     }

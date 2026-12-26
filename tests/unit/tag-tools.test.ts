@@ -1,7 +1,7 @@
 import { Left, Right } from "functype"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import JoplinAPIClient from "../../src/lib/joplin-api-client.js"
+import JoplinAPIClient, { JoplinRequestError } from "../../src/lib/joplin-api-client.js"
 import CreateNote from "../../src/lib/tools/create-note.js"
 import EditNoteTags from "../../src/lib/tools/edit-note-tags.js"
 import ListTags from "../../src/lib/tools/list-tags.js"
@@ -53,6 +53,14 @@ describe("Tag tools", () => {
   })
 
   describe("EditNoteTags", () => {
+    beforeEach(() => mockApiClient.get.mockResolvedValue(Right({ id: NOTE_ID })))
+
+    it("creates no tag when the note does not exist", async () => {
+      mockApiClient.get.mockResolvedValue(Left(new JoplinRequestError("Not found", `/notes/${NOTE_ID}`, 404)))
+      await expect(new EditNoteTags(client).call({ note_id: NOTE_ID, add: ["new"] })).rejects.toThrow("not found")
+      expect(mockApiClient.post).not.toHaveBeenCalled()
+    })
+
     it("adds an existing tag, creates a missing one, and removes one", async () => {
       mockApiClient.getAllItems.mockImplementation((path: string) =>
         Promise.resolve(

@@ -110,6 +110,15 @@ describe("Attachment tools", () => {
     })
   })
 
+  it("does not write the note when its text cannot be read", async () => {
+    mockApiClient.get.mockResolvedValue(Right({ error: "locked" }))
+    mockApiClient.postFile.mockResolvedValue(Right({ id: RES_ID }))
+    await expect(
+      new AttachFile(client).call({ note_id: NOTE_ID, filename: "a.txt", data_base64: "AQID" }),
+    ).rejects.toThrow("The note was not changed")
+    expect(mockApiClient.put).not.toHaveBeenCalled()
+  })
+
   it("requires exactly one source", async () => {
     await expect(new AttachFile(client).call({ note_id: NOTE_ID, filename: "x.txt" })).rejects.toThrow("exactly one")
   })

@@ -30,6 +30,9 @@ class EditNoteTags extends BaseTool {
     }
 
     try {
+      // Joplin lists no tags for a missing note, so check it first: a wrong ID must not create tags.
+      this.unwrap(await this.apiClient.get(`/notes/${options.note_id}`, { query: { fields: "id" } }))
+
       const known = await listAllTags(this.apiClient)
       const current = await getNoteTags(this.apiClient, options.note_id)
       const currentNames = current.map((t) => t.title.toLowerCase())

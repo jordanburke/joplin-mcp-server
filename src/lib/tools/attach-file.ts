@@ -68,7 +68,13 @@ class AttachFile extends BaseTool {
       const link = `${isReturnableImage(mime) ? "!" : ""}[${filename.replace(/[[\]]/g, "")}](:/${created.id})`
       // Read the note again: the transfer can take a minute, and the note may have been edited meanwhile.
       const note = await readNote()
-      const body = note.body ?? ""
+      // Without the current text, writing the note back would erase it.
+      const { body } = note
+      if (typeof body !== "string") {
+        throw new ToolError(
+          `Uploaded "${filename}" (attachment_id: ${created.id}), but could not read the note's text to add the link. The note was not changed.`,
+        )
+      }
       const newBody = body.length === 0 ? link : `${body.replace(/\s+$/, "")}\n\n${link}`
       ;(await this.apiClient.put(`/notes/${options.note_id}`, { body: newBody })).fold(
         (error) => {

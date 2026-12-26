@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs"
+
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -61,6 +63,11 @@ describe("Joplin MCP server (somamcp)", () => {
   it("lists the 17 Joplin tools, without somamcp's info tool", async () => {
     const { tools } = await client.listTools()
     expect(tools.map((t) => t.name).sort()).toEqual(EXPECTED_TOOLS)
+  })
+
+  it("lists the same tools in the Claude Desktop manifest", () => {
+    const manifest = JSON.parse(readFileSync("manifest.json", "utf8")) as { tools: { name: string }[] }
+    expect(manifest.tools.map((t) => t.name).sort()).toEqual(EXPECTED_TOOLS)
   })
 
   it("returns a downloaded attachment as text plus image parts", async () => {
