@@ -11,8 +11,8 @@ This is a TypeScript MCP (Model Context Protocol) server for Joplin note-taking 
 - **Build**: `pnpm build` - Compiles TypeScript to dist/ (ESM)
 - **Development**: `pnpm serve:dev:http` - Run in HTTP mode with hot reload
 - **Type checking**: `pnpm typecheck` - Validate TypeScript types
-- **Formatting**: `pnpm format` - Format code with Prettier
-- **Linting**: `pnpm lint` - Run ESLint with auto-fix
+- **Formatting**: `pnpm format` - Format code with oxfmt
+- **Linting**: `pnpm lint` - Run Oxlint with auto-fix (`oxlint.config.ts`)
 - **Testing**: `pnpm test` - Run all Vitest tests
 - **Validation**: `pnpm validate` - Run format + lint + test + build
 - **CI**: `pnpm run ci` - The same checks without fixing, as CI runs them (type `run`: `pnpm ci` is a clean install)
@@ -90,7 +90,7 @@ Can be set via `.env` file, shell environment, or command-line arguments.
 
 ### Code Style
 
-The project uses Prettier with the following configuration:
+oxfmt formats in the shared `ts-builds/oxfmt` style:
 
 - No semicolons
 - Trailing commas

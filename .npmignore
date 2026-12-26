@@ -17,8 +17,8 @@ node_modules/
 *.tsbuildinfo
 
 # Development tools
-prettier.config.*
-eslint.config.*
+oxfmt.config.*
+oxlint.config.*
 
 # Docker
 Dockerfile
