@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Each release now carries Claude Desktop bundles (`.mcpb`) for Windows x64, macOS on Apple
+  Silicon, and Linux x64. A new workflow builds each one on its own system.
+
+### Changed
+
+- `pnpm build:mcpb` names the bundle for the system that built it, such as
+  `joplin-mcp-server-<version>-darwin-arm64.mcpb`. Its manifest now lists only that system. The build
+  also fails if `sqlite3` or `keytar` doesn't load, and it pins the `mcpb` packer to 2.1.2.
+
 ## [2.5.0] - 2026-12-21
 
 ### Changed

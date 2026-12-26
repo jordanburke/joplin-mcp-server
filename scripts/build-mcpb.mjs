@@ -11,7 +11,8 @@ import { fileURLToPath } from "url"
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
 const stage = join(root, ".mcpb-build")
-const out = join(root, `${pkg.name}-${pkg.version}.mcpb`)
+// sqlite3 and keytar ship native binaries, so a bundle runs only on the OS and CPU that built it.
+const out = join(root, `${pkg.name}-${pkg.version}-${process.platform}-${process.arch}.mcpb`)
 
 // On Windows npm and npx are .cmd shims, which Node will only start through a shell.
 // cmd.exe splits on spaces and treats & and ^ as syntax, so every argument is quoted.
@@ -41,13 +42,23 @@ writeFileSync(
 console.log("• Installing production dependencies (this pulls the Joplin CLI)")
 run("npm", ["install", "--omit=dev", "--no-audit", "--no-fund", "--loglevel=error"], stage)
 
+// A skipped or failed install script leaves a native module without its binary, and the bundle
+// would still pack. Loading both here fails the build instead.
+console.log("• Checking the native modules load")
+execFileSync(process.execPath, ["-e", "require('sqlite3'); require('keytar')"], { cwd: stage, stdio: "inherit" })
+
 // The manifest version is derived from package.json rather than copied, so the
 // two cannot drift apart across releases.
-console.log("• Copying manifest.json (version <- package.json)")
+// The bundle also claims only the platform that built it, so Claude Desktop refuses it elsewhere.
+console.log(`• Copying manifest.json (version <- package.json, platforms <- ${process.platform})`)
 const manifest = JSON.parse(readFileSync(join(root, "manifest.json"), "utf8"))
-writeFileSync(join(stage, "manifest.json"), JSON.stringify({ ...manifest, version: pkg.version }, null, 2) + "\n")
+const compatibility = { ...manifest.compatibility, platforms: [process.platform] }
+writeFileSync(
+  join(stage, "manifest.json"),
+  JSON.stringify({ ...manifest, version: pkg.version, compatibility }, null, 2) + "\n",
+)
 
 console.log("• Packing .mcpb")
-run("npx", ["-y", "@anthropic-ai/mcpb", "pack", stage, out], root)
+run("npx", ["-y", "@anthropic-ai/mcpb@2.1.2", "pack", stage, out], root)
 
 console.log(`\n✓ Built ${out}`)

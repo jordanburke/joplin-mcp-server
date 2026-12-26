@@ -173,6 +173,16 @@ Set `JOPLIN_TOKEN` in your shell (add to `~/.bashrc` or `~/.zshrc`):
 export JOPLIN_TOKEN="your_actual_token_here"
 ```
 
+### Claude Desktop bundle
+
+Each [release](https://github.com/jordanburke/joplin-mcp-server/releases) after 2.5.0 carries a
+Claude Desktop bundle for Windows (x64), macOS (Apple Silicon) and Linux (x64), such as
+`joplin-mcp-server-<version>-win32-x64.mcpb`. Download the one for your computer and open it. Claude
+Desktop installs it and asks for your sync folder and a profile folder. A bundle runs only on the
+system it's named for, because it includes compiled modules.
+
+To build one yourself, run `pnpm build:mcpb` on the system that will run it.
+
 ### Claude Desktop
 
 Claude Desktop does **not** support `${VAR}` expansion. Provide values directly:
