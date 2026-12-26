@@ -77,6 +77,22 @@ describe("Read Tools", () => {
       expect(result).toContain("✅") // completed todo checkbox
     })
 
+    it("should fetch every page when Joplin says there are more notes", async () => {
+      mockApiClient.get
+        .mockResolvedValueOnce(Right(mockNotebook))
+        .mockResolvedValueOnce(Right({ items: [mockNotes.items[0]], has_more: true }))
+        .mockResolvedValueOnce(Right({ items: [mockNotes.items[1]], has_more: false }))
+
+      const result = await readNotebook.call(VALID_ID)
+
+      expect(mockApiClient.get).toHaveBeenCalledWith(`/folders/${VALID_ID}/notes`, {
+        query: { fields: "id,title,updated_time,is_todo,todo_completed", page: 2 },
+      })
+      expect(result).toContain("Contains 2 notes")
+      expect(result).toContain("First Note")
+      expect(result).toContain("Second Note (todo)")
+    })
+
     it("should sort notes by updated_time descending", async () => {
       mockApiClient.get.mockResolvedValueOnce(Right(mockNotebook)).mockResolvedValueOnce(Right(mockNotes))
 
