@@ -301,7 +301,7 @@ Find your Windows IP with `ipconfig` on Windows or `cat /etc/resolv.conf | grep 
 | Tool                    | Description                                                                         |
 | ----------------------- | ----------------------------------------------------------------------------------- |
 | `list_notebooks`        | Retrieve the complete notebook hierarchy                                            |
-| `search_notes`          | Search for notes by query string (all result pages)                                 |
+| `search_notes`          | Search for notes by query string (first 100 matches; `limit` goes up to 1,000)      |
 | `read_notebook`         | Read contents of a specific notebook (all notes)                                    |
 | `read_note`             | Read full content of a specific note, with its tags                                 |
 | `read_multinote`        | Read multiple notes at once                                                         |

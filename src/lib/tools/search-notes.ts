@@ -6,35 +6,25 @@ type SearchResult = {
   has_more?: boolean
 }
 
+const DEFAULT_SEARCH_LIMIT = 100
+const MAX_SEARCH_LIMIT = 1000
+
 class SearchNotes extends BaseTool {
-  async call(query: string): Promise<string> {
+  async call(query: string, limit: number = DEFAULT_SEARCH_LIMIT): Promise<string> {
     if (!query) {
       return "Please provide a search query."
     }
 
     try {
-      // Search for notes with the given query
-      const searchResults = this.unwrap(
-        await this.apiClient.get<SearchResult>("/search", {
-          query: {
-            query,
-            fields: "id,title,body,parent_id,updated_time",
-          },
-        }),
+      const searchResults = await this.collectPages<JoplinNote, SearchResult>(
+        async (page) =>
+          this.unwrap(
+            await this.apiClient.get<SearchResult>("/search", {
+              query: { query, fields: "id,title,body,parent_id,updated_time", page },
+            }),
+          ),
+        limit,
       )
-
-      // Joplin answers one page (100 notes) at a time: keep asking while it says there is more.
-      let more = searchResults?.has_more === true
-      for (let page = 2; more && Array.isArray(searchResults.items); page++) {
-        const next = this.unwrap(
-          await this.apiClient.get<SearchResult>("/search", {
-            query: { query, fields: "id,title,body,parent_id,updated_time", page },
-          }),
-        )
-        if (!next || !Array.isArray(next.items)) break
-        searchResults.items = [...searchResults.items, ...next.items]
-        more = next.has_more === true
-      }
 
       // Handle case where the API doesn't return the expected structure
       if (!searchResults || typeof searchResults !== "object") {
@@ -64,6 +54,11 @@ class SearchNotes extends BaseTool {
       // Format the search results
       const resultLines: string[] = []
       resultLines.push(`Found ${searchResults.items.length} notes matching query: "${query}"\n`)
+      if (searchResults.has_more) {
+        resultLines.push(
+          `NOTE: More notes match. Only the first ${searchResults.items.length} are shown. Narrow the query, or raise limit (up to ${MAX_SEARCH_LIMIT}).\n`,
+        )
+      }
       resultLines.push(`NOTE: To read a notebook, use the notebook ID (not the note title)\n`)
 
       // If multiple notes were found, add a hint about read_multinote
@@ -105,3 +100,4 @@ class SearchNotes extends BaseTool {
 }
 
 export default SearchNotes
+export { DEFAULT_SEARCH_LIMIT, MAX_SEARCH_LIMIT }

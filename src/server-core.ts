@@ -2,6 +2,8 @@ import { Either } from "functype"
 
 import JoplinAPIClient from "./lib/joplin-api-client.js"
 import type { JoplinSidecar } from "./lib/joplin-sidecar.js"
+import type { AttachFileOptions } from "./lib/tools/attach-file.js"
+import type { AttachmentContent } from "./lib/tools/download-attachment.js"
 import {
   AttachFile,
   CreateFolder,
@@ -21,8 +23,6 @@ import {
   SearchNotes,
   ToolError,
 } from "./lib/tools/index.js"
-import type { AttachFileOptions } from "./lib/tools/attach-file.js"
-import type { AttachmentContent } from "./lib/tools/download-attachment.js"
 
 export type JoplinServerConfig = {
   host: string
@@ -128,9 +128,9 @@ export class JoplinServerManager {
     return await this.tools.listNotebooks.call()
   }
 
-  async searchNotes(query: string): Promise<string> {
+  async searchNotes(query: string, limit?: number): Promise<string> {
     await this.ensureConnected()
-    return await this.tools.searchNotes.call(query)
+    return await this.tools.searchNotes.call(query, limit)
   }
 
   async readNotebook(notebookId: string): Promise<string> {

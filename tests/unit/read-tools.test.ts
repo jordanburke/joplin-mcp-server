@@ -5,9 +5,11 @@ import { JoplinRequestError } from "../../src/lib/joplin-api-client.js"
 import JoplinAPIClient from "../../src/lib/joplin-api-client.js"
 import ReadNote from "../../src/lib/tools/read-note.js"
 import ReadNotebook from "../../src/lib/tools/read-notebook.js"
+import SearchNotes from "../../src/lib/tools/search-notes.js"
 
 const mockApiClient = {
   get: vi.fn(),
+  getAllItems: vi.fn(),
 }
 
 // Keep the module's real error helpers (statusOf, JoplinRequestError, ...); replace only the client.
@@ -31,6 +33,44 @@ describe("Read Tools", () => {
     const client = new JoplinAPIClient({ token: "test-token" })
     readNote = new ReadNote(client)
     readNotebook = new ReadNotebook(client)
+  })
+
+  describe("SearchNotes", () => {
+    const page = (from: number, count: number, has_more: boolean) =>
+      Right({
+        items: Array.from({ length: count }, (_, i) => ({
+          id: `n${from + i}`,
+          title: `T${from + i}`,
+          updated_time: 1,
+        })),
+        has_more,
+      })
+    const withFolders = (...pages: ReturnType<typeof page>[]) => {
+      pages.forEach((p) => mockApiClient.get.mockResolvedValueOnce(p))
+      mockApiClient.getAllItems.mockResolvedValue(Right([]))
+      return new SearchNotes(new JoplinAPIClient({ token: "test-token" }))
+    }
+
+    it("stops at 100 notes by default and says more match", async () => {
+      const result = await withFolders(page(0, 100, true)).call("x")
+      expect(mockApiClient.get).toHaveBeenCalledTimes(1)
+      expect(result).toContain("Found 100 notes")
+      expect(result).toContain("More notes match")
+    })
+
+    it("follows pages up to the limit", async () => {
+      const result = await withFolders(page(0, 100, true), page(100, 100, false)).call("x", 150)
+      expect(mockApiClient.get).toHaveBeenCalledTimes(2)
+      expect(result).toContain("Found 150 notes")
+      expect(result).toContain("More notes match")
+      expect(result).not.toContain('"T150"')
+    })
+
+    it("says nothing about more notes when every match is shown", async () => {
+      const result = await withFolders(page(0, 100, true), page(100, 20, false)).call("x", 500)
+      expect(result).toContain("Found 120 notes")
+      expect(result).not.toContain("More notes match")
+    })
   })
 
   describe("ReadNotebook", () => {
@@ -68,7 +108,7 @@ describe("Read Tools", () => {
         query: { fields: "id,title,parent_id" },
       })
       expect(mockApiClient.get).toHaveBeenCalledWith(`/folders/${VALID_ID}/notes`, {
-        query: { fields: "id,title,updated_time,is_todo,todo_completed" },
+        query: { fields: "id,title,updated_time,is_todo,todo_completed", page: 1 },
       })
       expect(result).toContain(`# Notebook: "Test Notebook"`)
       expect(result).toContain("Contains 2 notes")

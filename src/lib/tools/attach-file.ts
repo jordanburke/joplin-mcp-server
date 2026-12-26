@@ -1,15 +1,16 @@
 import { statusOf } from "../joplin-api-client.js"
+import { fetchRemoteFile } from "../remote-file.js"
+import type { JoplinResource } from "./attachment-helpers.js"
 import {
   cleanFilename,
-  fetchRemoteFile,
+  firstNonEmpty,
   formatSize,
   isReturnableImage,
   MAX_FILE_BYTES,
   mimeFromFilename,
 } from "./attachment-helpers.js"
-import type { JoplinResource } from "./attachment-helpers.js"
-import BaseTool, { ToolError } from "./base-tool.js"
 import type { JoplinNote } from "./base-tool.js"
+import BaseTool, { ToolError } from "./base-tool.js"
 
 type AttachFileOptions = {
   note_id: string
@@ -32,16 +33,15 @@ class AttachFile extends BaseTool {
     }
 
     try {
-      const note = (
-        await this.apiClient.get<JoplinNote>(`/notes/${options.note_id}`, { query: { fields: "id,title,body" } })
-      ).fold(
-        (error) => {
-          throw error
-        },
-        (value) => value,
-      )
+      const readNote = async (): Promise<JoplinNote> =>
+        this.unwrap(
+          await this.apiClient.get<JoplinNote>(`/notes/${options.note_id}`, { query: { fields: "id,title,body" } }),
+        )
 
-      const remote = source_url ? await fetchRemoteFile(source_url) : undefined
+      // Fail on a wrong note ID before downloading or uploading anything.
+      await readNote()
+
+      const remote = source_url ? await fetchRemoteFile(source_url, MAX_FILE_BYTES) : undefined
       const data =
         remote?.data ?? new Uint8Array(Buffer.from((data_base64 ?? "").replace(/^data:[^,]*,/, ""), "base64"))
       if (data.byteLength === 0) throw new ToolError("The file is empty.")
@@ -49,7 +49,7 @@ class AttachFile extends BaseTool {
         throw new ToolError(`The file is over the ${formatSize(MAX_FILE_BYTES)} limit.`)
 
       const filename = cleanFilename(options.filename ?? remote?.name ?? "")
-      const mime = options.mime_type || mimeFromFilename(filename) || remote?.mime || "application/octet-stream"
+      const mime = firstNonEmpty(options.mime_type, mimeFromFilename(filename), remote?.mime) ?? "application/octet-stream"
 
       const created = (
         await this.apiClient.postFile<JoplinResource>(
@@ -66,6 +66,8 @@ class AttachFile extends BaseTool {
       if (!created?.id) throw new ToolError("Joplin did not return an ID for the new attachment.")
 
       const link = `${isReturnableImage(mime) ? "!" : ""}[${filename.replace(/[[\]]/g, "")}](:/${created.id})`
+      // Read the note again: the transfer can take a minute, and the note may have been edited meanwhile.
+      const note = await readNote()
       const body = note.body ?? ""
       const newBody = body.length === 0 ? link : `${body.replace(/\s+$/, "")}\n\n${link}`
       ;(await this.apiClient.put(`/notes/${options.note_id}`, { body: newBody })).fold(

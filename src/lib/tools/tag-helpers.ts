@@ -1,3 +1,5 @@
+import { Set } from "functype"
+
 import type JoplinAPIClient from "../joplin-api-client.js"
 import { extractJoplinErrorMessage, ToolError } from "./base-tool.js"
 
@@ -11,7 +13,7 @@ const normalizeTag = (title: string): string => title.trim().toLowerCase()
 
 /** Unique, non-empty, normalized tag names, in the order they were given. */
 const cleanTagNames = (names: readonly string[] | undefined): string[] => [
-  ...new Set((names ?? []).map(normalizeTag).filter((n) => n.length > 0)),
+  ...Set.of(...(names ?? []).map(normalizeTag).filter((n) => n.length > 0)),
 ]
 
 const listAllTags = async (api: JoplinAPIClient): Promise<JoplinTag[]> => {

@@ -84,9 +84,12 @@ describe("Joplin MCP server (somamcp)", () => {
   it("passes tool arguments through and returns the tool's text", async () => {
     manager.searchNotes.mockResolvedValue("Found 1 note")
 
-    const result = (await client.callTool({ name: "search_notes", arguments: { query: "kale" } })) as TextResult
+    const result = (await client.callTool({
+      name: "search_notes",
+      arguments: { query: "kale", limit: 5 },
+    })) as TextResult
 
-    expect(manager.searchNotes).toHaveBeenCalledWith("kale")
+    expect(manager.searchNotes).toHaveBeenCalledWith("kale", 5)
     expect(result.isError).toBeFalsy()
     expect(result.content).toEqual([{ type: "text", text: "Found 1 note" }])
   })

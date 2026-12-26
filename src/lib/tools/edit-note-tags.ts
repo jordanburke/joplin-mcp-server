@@ -1,3 +1,5 @@
+import { List } from "functype"
+
 import { statusOf } from "../joplin-api-client.js"
 import BaseTool, { ToolError } from "./base-tool.js"
 import {
@@ -30,23 +32,17 @@ class EditNoteTags extends BaseTool {
     try {
       const known = await listAllTags(this.apiClient)
       const current = await getNoteTags(this.apiClient, options.note_id)
-      const currentNames = new Set(current.map((t) => t.title.toLowerCase()))
+      const currentNames = current.map((t) => t.title.toLowerCase())
 
-      const added: string[] = []
-      for (const name of toAdd) {
-        if (currentNames.has(name)) continue
+      const added = toAdd.filter((name) => !currentNames.includes(name))
+      await List(added).mapAsync(async (name) => {
         const tag = await ensureTag(this.apiClient, name, known)
         await attachTag(this.apiClient, tag.id, options.note_id)
-        added.push(name)
-      }
+      })
 
-      const removed: string[] = []
-      for (const name of toRemove) {
-        const tag = current.find((t) => t.title.toLowerCase() === name)
-        if (!tag) continue
-        await detachTag(this.apiClient, tag.id, options.note_id)
-        removed.push(name)
-      }
+      const removedTags = current.filter((t) => toRemove.includes(t.title.toLowerCase()))
+      await List(removedTags).mapAsync((tag) => detachTag(this.apiClient, tag.id, options.note_id))
+      const removed = removedTags.map((t) => t.title.toLowerCase())
 
       const lines = [`✅ Tags updated for note ${options.note_id}`]
       if (added.length > 0) lines.push(`   Added: ${added.join(", ")}`)

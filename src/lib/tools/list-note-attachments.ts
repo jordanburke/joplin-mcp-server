@@ -1,5 +1,5 @@
 import { statusOf } from "../joplin-api-client.js"
-import { formatSize, getNoteResources } from "./attachment-helpers.js"
+import { firstNonEmpty, formatSize, getNoteResources } from "./attachment-helpers.js"
 import BaseTool, { ToolError } from "./base-tool.js"
 
 class ListNoteAttachments extends BaseTool {
@@ -11,7 +11,7 @@ class ListNoteAttachments extends BaseTool {
       const resources = await getNoteResources(this.apiClient, noteId)
       if (resources.length === 0) return `Note ${noteId} has no attachments.`
       const lines = resources.map((r) => {
-        const name = r.filename || r.title || "(no name)"
+        const name = firstNonEmpty(r.filename, r.title) ?? "(no name)"
         return `- ${name} | ${r.mime ?? "unknown type"} | ${formatSize(r.size)} | attachment_id: ${r.id}`
       })
       return [

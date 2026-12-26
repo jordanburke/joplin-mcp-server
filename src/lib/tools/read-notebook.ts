@@ -33,24 +33,13 @@ class ReadNotebook extends BaseTool {
       }
 
       // Get all notes in this notebook
-      const notes = this.unwrap(
-        await this.apiClient.get<NotebookNotesResponse>(`/folders/${notebookId}/notes`, {
-          query: { fields: "id,title,updated_time,is_todo,todo_completed" },
-        }),
-      )
-
-      // Joplin answers one page (100 notes) at a time: keep asking while it says there is more.
-      let more = notes?.has_more === true
-      for (let page = 2; more && Array.isArray(notes.items); page++) {
-        const next = this.unwrap(
+      const notes = await this.collectPages<JoplinNote, NotebookNotesResponse>(async (page) =>
+        this.unwrap(
           await this.apiClient.get<NotebookNotesResponse>(`/folders/${notebookId}/notes`, {
             query: { fields: "id,title,updated_time,is_todo,todo_completed", page },
           }),
-        )
-        if (!next || !Array.isArray(next.items)) break
-        notes.items = [...notes.items, ...next.items]
-        more = next.has_more === true
-      }
+        ),
+      )
 
       const notesLoadError = extractJoplinErrorMessage(notes)
       if (notesLoadError !== undefined) {

@@ -1,13 +1,10 @@
 import { execFile } from "node:child_process"
-import { lookup } from "node:dns/promises"
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
-import { isIP } from "node:net"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { promisify } from "node:util"
 
 import type JoplinAPIClient from "../joplin-api-client.js"
-import { ToolError } from "./base-tool.js"
 
 const execFileAsync = promisify(execFile)
 
@@ -22,8 +19,6 @@ type JoplinResource = {
 
 /** Largest file this server moves in either direction. */
 const MAX_FILE_BYTES = 25 * 1024 * 1024
-const MAX_REDIRECTS = 3
-const FETCH_TIMEOUT_MS = 60_000
 
 const RESOURCE_FIELDS = "id,title,mime,filename,file_extension,size"
 
@@ -50,12 +45,16 @@ const mimeFromFilename = (filename: string): string | undefined => {
   return dot < 0 ? undefined : MIME_BY_EXTENSION[filename.slice(dot + 1).toLowerCase()]
 }
 
-const IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"])
-const isReturnableImage = (mime: string): boolean => IMAGE_MIMES.has(mime)
+const IMAGE_MIMES = ["image/png", "image/jpeg", "image/gif", "image/webp"]
+const isReturnableImage = (mime: string): boolean => IMAGE_MIMES.includes(mime)
 
 const isTextMime = (mime: string): boolean =>
   mime.startsWith("text/") ||
   ["application/json", "application/xml", "application/x-yaml", "image/svg+xml"].includes(mime)
+
+/** The first value that is set and not blank. Joplin sends "" for a missing name or type. */
+const firstNonEmpty = (...values: ReadonlyArray<string | undefined>): string | undefined =>
+  values.find((value) => value !== undefined && value !== "")
 
 const formatSize = (bytes: number | undefined): string => {
   if (bytes === undefined) return "unknown size"
@@ -93,84 +92,27 @@ const getResource = async (apiClient: JoplinAPIClient, resourceId: string): Prom
   )
 }
 
-/** True for addresses a public URL must never resolve to: loopback, private, link-local, and the like. */
-const isPrivateAddress = (address: string): boolean => {
-  const family = isIP(address)
-  if (family === 4) {
-    const [a = 0, b = 0] = address.split(".").map(Number)
-    return (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 198 && (b === 18 || b === 19)) ||
-      a >= 224
-    )
-  }
-  if (family === 6) {
-    const lower = address.toLowerCase()
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(lower)
-    if (mapped?.[1]) return isPrivateAddress(mapped[1])
-    return lower === "::" || lower === "::1" || /^f[cd]/.test(lower) || /^fe[89ab]/.test(lower)
-  }
-  return true
-}
-
-const assertPublicUrl = async (raw: string): Promise<URL> => {
-  let url: URL
-  try {
-    url = new URL(raw)
-  } catch {
-    throw new ToolError(`"${raw}" is not a valid URL.`)
-  }
-  if (url.protocol !== "http:" && url.protocol !== "https:") {
-    throw new ToolError("Only http and https URLs are accepted.")
-  }
-  const host = url.hostname.replace(/^\[|\]$/g, "")
-  const addresses = isIP(host) ? [{ address: host }] : await lookup(host, { all: true }).catch(() => [])
-  if (addresses.length === 0) throw new ToolError(`Could not resolve the host "${host}".`)
-  if (addresses.some((a) => isPrivateAddress(a.address))) {
-    throw new ToolError(
-      "That URL points to a private or local address, which this server refuses to fetch. Use a public URL.",
-    )
-  }
-  return url
-}
-
-/** Download a public URL. Each redirect is checked again, so a public host cannot bounce to a private one. */
-const fetchRemoteFile = async (
-  rawUrl: string,
-  fetchImpl: typeof globalThis.fetch = globalThis.fetch,
-): Promise<{ data: Uint8Array; mime: string | undefined; name: string | undefined }> => {
-  let current = rawUrl
-  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const url = await assertPublicUrl(current)
-    const response = await fetchImpl(url, { redirect: "manual", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
-    const location = response.headers.get("location")
-    if (response.status >= 300 && response.status < 400 && location) {
-      current = new URL(location, url).toString()
-      continue
-    }
-    if (!response.ok) throw new ToolError(`The URL answered with status ${response.status}.`)
-    const declared = Number(response.headers.get("content-length") ?? "0")
-    if (declared > MAX_FILE_BYTES) throw new ToolError(`The file is over the ${formatSize(MAX_FILE_BYTES)} limit.`)
-    const data = new Uint8Array(await response.arrayBuffer())
-    if (data.byteLength > MAX_FILE_BYTES)
-      throw new ToolError(`The file is over the ${formatSize(MAX_FILE_BYTES)} limit.`)
-    const mime = response.headers.get("content-type")?.split(";")[0]?.trim() || undefined
-    const name = decodeURIComponent(url.pathname.split("/").pop() ?? "") || undefined
-    return { data, mime, name }
-  }
-  throw new ToolError(`Too many redirects (more than ${MAX_REDIRECTS}).`)
-}
-
 type PdfContent = { text: string; pages: Uint8Array[]; note?: string }
 
 const MAX_TEXT_CHARS = 50_000
 const MAX_PAGE_IMAGES = 3
+/** Poppler can hang on a malformed file, so each run is killed after this long. */
+const POPPLER_LIMITS = { timeout: 30_000, killSignal: "SIGKILL" } as const
+
+/** The PDF's text layer, or why it could not be read. */
+const readTextLayer = async (file: string): Promise<{ text: string } | { problem: string }> => {
+  try {
+    const { stdout } = await execFileAsync("pdftotext", ["-layout", file, "-"], {
+      ...POPPLER_LIMITS,
+      maxBuffer: 64 * 1024 * 1024,
+    })
+    return { text: stdout.trim() }
+  } catch (error: unknown) {
+    return (error as NodeJS.ErrnoException).code === "ENOENT"
+      ? { problem: "pdftotext is not installed on the server (package poppler-utils)." }
+      : { problem: "The PDF could not be read as text." }
+  }
+}
 
 /**
  * Read a PDF with poppler: the text layer with pdftotext and, when there is almost none (a scan),
@@ -181,16 +123,9 @@ const extractPdf = async (data: Uint8Array): Promise<PdfContent> => {
   try {
     const file = join(dir, "in.pdf")
     await writeFile(file, data)
-    let text = ""
-    try {
-      const { stdout } = await execFileAsync("pdftotext", ["-layout", file, "-"], { maxBuffer: 64 * 1024 * 1024 })
-      text = stdout.trim()
-    } catch (error: unknown) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-        return { text: "", pages: [], note: "pdftotext is not installed on the server (package poppler-utils)." }
-      }
-      return { text: "", pages: [], note: "The PDF could not be read as text." }
-    }
+    const layer = await readTextLayer(file)
+    if ("problem" in layer) return { text: "", pages: [], note: layer.problem }
+    const { text } = layer
     const truncated = text.length > MAX_TEXT_CHARS
     const shown = truncated ? text.slice(0, MAX_TEXT_CHARS) : text
     if (text.replace(/\s/g, "").length >= 50) {
@@ -207,7 +142,7 @@ const extractPdf = async (data: Uint8Array): Promise<PdfContent> => {
         String(MAX_PAGE_IMAGES),
         file,
         join(dir, "page"),
-      ])
+      ], POPPLER_LIMITS)
       const names = (await readdir(dir)).filter((n) => n.startsWith("page") && n.endsWith(".png")).sort()
       const pages = await Promise.all(names.map((n) => readFile(join(dir, n)).then((b) => new Uint8Array(b))))
       return {
@@ -225,19 +160,17 @@ const extractPdf = async (data: Uint8Array): Promise<PdfContent> => {
 
 /** A file name safe to store: no path parts, no control characters. */
 const cleanFilename = (name: string): string => {
-  const base = (name.split(/[\\/]/).pop() ?? "").replace(/[\u0000-\u001f]/g, "").trim()
+  const base = (name.split(/[\\/]/).pop() ?? "").replace(/\p{Cc}/gu, "").trim()
   return base.length > 0 ? base : "attachment"
 }
 
 export {
-  assertPublicUrl,
   cleanFilename,
   extractPdf,
-  fetchRemoteFile,
+  firstNonEmpty,
   formatSize,
   getNoteResources,
   getResource,
-  isPrivateAddress,
   isReturnableImage,
   isTextMime,
   MAX_FILE_BYTES,

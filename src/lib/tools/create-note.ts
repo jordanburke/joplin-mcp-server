@@ -1,3 +1,5 @@
+import { List } from "functype"
+
 import { joplinErrorOf, statusOf } from "../joplin-api-client.js"
 import type { JoplinFolder, JoplinNote } from "./base-tool.js"
 import BaseTool, { extractJoplinErrorMessage, ToolError } from "./base-tool.js"
@@ -33,7 +35,7 @@ class CreateNote extends BaseTool {
 
     try {
       // Prepare the request body
-      const tags = options.tags
+      const {tags} = options
       const requestBody: Omit<CreateNoteOptions, "tags"> = {}
 
       if (options.title) requestBody.title = options.title
@@ -65,10 +67,10 @@ class CreateNote extends BaseTool {
         if (tagNames.length === 0) return undefined
         try {
           const known = await listAllTags(this.apiClient)
-          for (const name of tagNames) {
+          await List(tagNames).mapAsync(async (name) => {
             const tag = await ensureTag(this.apiClient, name, known)
             await attachTag(this.apiClient, tag.id, createdNote.id)
-          }
+          })
           return tagNames.join(", ")
         } catch (err: unknown) {
           const message = err instanceof Error ? err.message : "Unknown error"

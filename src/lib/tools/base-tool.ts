@@ -83,6 +83,28 @@ abstract class BaseTool {
     )
   }
 
+  /**
+   * Follow Joplin's pages (100 items each) from the first one, until there are no more or `limit` is reached.
+   * `has_more` on the result says whether items were left out. A malformed first page is returned as it is.
+   */
+  protected async collectPages<T, P extends { items: T[]; has_more?: boolean }>(
+    fetchPage: (page: number) => Promise<P>,
+    limit: number = Number.POSITIVE_INFINITY,
+  ): Promise<P> {
+    const first = await fetchPage(1)
+    if (!Array.isArray(first?.items)) return first
+
+    const follow = async (page: number, items: T[], more: boolean): Promise<P> => {
+      if (!more || items.length >= limit) {
+        return { ...first, items: items.slice(0, limit), has_more: more || items.length > limit }
+      }
+      const next = await fetchPage(page)
+      if (!Array.isArray(next?.items)) throw new ToolError(`Joplin API returned an unexpected page ${page}.`)
+      return follow(page + 1, [...items, ...next.items], next.has_more === true)
+    }
+    return follow(2, first.items, first.has_more === true)
+  }
+
   protected formatDate(timestamp: number): string {
     return new Date(timestamp).toLocaleString()
   }

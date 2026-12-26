@@ -1,6 +1,8 @@
 import type { Either, HttpError, HttpMethod, HttpResponse } from "functype"
 import { Http, Left, Right, TimeoutError } from "functype"
 
+import { readCapped } from "./read-capped.js"
+
 type JoplinAPIClientConfig = {
   host?: string
   port?: number
@@ -180,7 +182,7 @@ class JoplinAPIClient {
 
   /**
    * GET a binary body, such as `/resources/:id/file`. Refuses a body over `maxBytes`, checked on the
-   * Content-Length header first and again on what arrived.
+   * Content-Length header first and again while it arrives.
    */
   async getBinary(path: string, maxBytes: number): Promise<Either<Error, BinaryFile>> {
     try {
@@ -200,12 +202,8 @@ class JoplinAPIClient {
       if (declared > maxBytes) {
         return Left(new JoplinRequestError(`The file is ${declared} bytes, over the ${maxBytes} byte limit`, path))
       }
-      const data = new Uint8Array(await response.arrayBuffer())
-      if (data.byteLength > maxBytes) {
-        return Left(
-          new JoplinRequestError(`The file is ${data.byteLength} bytes, over the ${maxBytes} byte limit`, path),
-        )
-      }
+      const data = response.body ? await readCapped(response.body, maxBytes) : new Uint8Array()
+      if (!data) return Left(new JoplinRequestError(`The file is over the ${maxBytes} byte limit`, path))
       return Right({ data, mime: response.headers.get("content-type") ?? undefined })
     } catch (defect: unknown) {
       const message = defect instanceof Error ? causeMessage(defect) : String(defect)

@@ -2,7 +2,8 @@ import { Left, Right } from "functype"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import JoplinAPIClient from "../../src/lib/joplin-api-client.js"
-import { isPrivateAddress, mimeFromFilename } from "../../src/lib/tools/attachment-helpers.js"
+import { isPrivateAddress } from "../../src/lib/remote-file.js"
+import { mimeFromFilename } from "../../src/lib/tools/attachment-helpers.js"
 import AttachFile from "../../src/lib/tools/attach-file.js"
 import DownloadAttachment from "../../src/lib/tools/download-attachment.js"
 import ListNoteAttachments from "../../src/lib/tools/list-note-attachments.js"
@@ -97,6 +98,18 @@ describe("Attachment tools", () => {
     expect(mockApiClient.put).toHaveBeenCalledWith(`/notes/${NOTE_ID}`, { body: `![f.png](:/${RES_ID})` })
   })
 
+  it("keeps edits made to the note while the file was uploading", async () => {
+    mockApiClient.get
+      .mockResolvedValueOnce(Right({ id: NOTE_ID, title: "n", body: "old" }))
+      .mockResolvedValueOnce(Right({ id: NOTE_ID, title: "n", body: "edited meanwhile" }))
+    mockApiClient.postFile.mockResolvedValue(Right({ id: RES_ID }))
+    mockApiClient.put.mockResolvedValue(Right({}))
+    await new AttachFile(client).call({ note_id: NOTE_ID, filename: "a.txt", data_base64: "AQID" })
+    expect(mockApiClient.put).toHaveBeenCalledWith(`/notes/${NOTE_ID}`, {
+      body: `edited meanwhile\n\n[a.txt](:/${RES_ID})`,
+    })
+  })
+
   it("requires exactly one source", async () => {
     await expect(new AttachFile(client).call({ note_id: NOTE_ID, filename: "x.txt" })).rejects.toThrow("exactly one")
   })
@@ -130,6 +143,12 @@ describe("attachment helpers", () => {
       "::1",
       "fd00::1",
       "::ffff:10.0.0.1",
+      "::ffff:7f00:1",
+      "64:ff9b::7f00:1",
+      "2002:7f00:1::",
+      "::",
+      "fe80::1",
+      "not-an-address",
     ]) {
       expect(isPrivateAddress(a)).toBe(true)
     }

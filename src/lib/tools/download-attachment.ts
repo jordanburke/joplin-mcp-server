@@ -1,6 +1,7 @@
 import { statusOf } from "../joplin-api-client.js"
 import {
   extractPdf,
+  firstNonEmpty,
   formatSize,
   getResource,
   isReturnableImage,
@@ -25,8 +26,8 @@ class DownloadAttachment extends BaseTool {
 
     try {
       const resource = await getResource(this.apiClient, resourceId)
-      const name = resource.filename || resource.title || resourceId
-      const mime = (resource.mime || mimeFromFilename(name) || "application/octet-stream").toLowerCase()
+      const name = firstNonEmpty(resource.filename, resource.title) ?? resourceId
+      const mime = (firstNonEmpty(resource.mime, mimeFromFilename(name)) ?? "application/octet-stream").toLowerCase()
       const header = `Attachment: ${name} (${mime}, ${formatSize(resource.size)})`
 
       if ((resource.size ?? 0) > MAX_FILE_BYTES) {

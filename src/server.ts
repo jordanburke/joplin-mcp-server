@@ -2,6 +2,7 @@ import { createServer, type SomaServerInstance, UserError } from "somamcp/node"
 import { z } from "zod"
 
 import { ToolError } from "./lib/tools/index.js"
+import { DEFAULT_SEARCH_LIMIT, MAX_SEARCH_LIMIT } from "./lib/tools/search-notes.js"
 import type { JoplinServerManager } from "./server-core.js"
 
 declare const __VERSION__: `${number}.${number}.${number}`
@@ -52,8 +53,15 @@ export function createJoplinServer(manager: JoplinServerManager): SomaServerInst
     description: "Search for notes in Joplin and return matching notebooks",
     parameters: z.object({
       query: z.string().describe("Search query for notes"),
+      limit: z
+        .number()
+        .int()
+        .min(1)
+        .max(MAX_SEARCH_LIMIT)
+        .optional()
+        .describe(`Most notes to return (default ${DEFAULT_SEARCH_LIMIT}, up to ${MAX_SEARCH_LIMIT})`),
     }),
-    execute: (args) => runWithUserError(() => manager.searchNotes(args.query)),
+    execute: (args) => runWithUserError(() => manager.searchNotes(args.query, args.limit)),
   })
 
   // Add read_notebook tool
