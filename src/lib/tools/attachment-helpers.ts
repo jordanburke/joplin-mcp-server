@@ -134,17 +134,21 @@ const extractPdf = async (data: Uint8Array): Promise<PdfContent> => {
       return { text: shown, pages: [], ...(truncated ? { note: `Text cut at ${MAX_TEXT_CHARS} characters.` } : {}) }
     }
     try {
-      await execFileAsync("pdftoppm", [
-        "-png",
-        "-scale-to",
-        String(PAGE_IMAGE_PIXELS),
-        "-f",
-        "1",
-        "-l",
-        String(MAX_PAGE_IMAGES),
-        file,
-        join(dir, "page"),
-      ], POPPLER_LIMITS)
+      await execFileAsync(
+        "pdftoppm",
+        [
+          "-png",
+          "-scale-to",
+          String(PAGE_IMAGE_PIXELS),
+          "-f",
+          "1",
+          "-l",
+          String(MAX_PAGE_IMAGES),
+          file,
+          join(dir, "page"),
+        ],
+        POPPLER_LIMITS,
+      )
       const names = (await readdir(dir)).filter((n) => n.startsWith("page") && n.endsWith(".png")).sort()
       const pages = await Promise.all(names.map((n) => readFile(join(dir, n)).then((b) => new Uint8Array(b))))
       return {

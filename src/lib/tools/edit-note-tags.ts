@@ -50,7 +50,8 @@ class EditNoteTags extends BaseTool {
       const lines = [`✅ Tags updated for note ${options.note_id}`]
       if (added.length > 0) lines.push(`   Added: ${added.join(", ")}`)
       if (removed.length > 0) lines.push(`   Removed: ${removed.join(", ")}`)
-      if (added.length === 0 && removed.length === 0) lines.push("   Nothing to change: the note already had that state.")
+      if (added.length === 0 && removed.length === 0)
+        lines.push("   Nothing to change: the note already had that state.")
       lines.push(`   Tags now: ${await formatNoteTags(this.apiClient, options.note_id)}`)
       return lines.join("\n")
     } catch (error: unknown) {
