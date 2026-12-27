@@ -202,7 +202,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Earlier releases predate this changelog; see the
 [release history](https://github.com/jordanburke/joplin-mcp-server/releases) for details.
 
-[unreleased]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.6.0...HEAD
+[unreleased]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.7.0...HEAD
+[2.7.0]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.6.0...v2.7.0
 [2.6.0]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.5.0...v2.6.0
 [2.5.0]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.3.3...v2.4.0
