@@ -106,6 +106,34 @@
           "isRequired": false,
           "format": "string",
           "isSecret": false
+        },
+        {
+          "name": "MCP_HTTP_TOKEN",
+          "description": "Bearer token HTTP clients must send (default: a new one, printed at every start)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "name": "HTTP_ALLOWED_ORIGINS",
+          "description": "Comma-separated web origins whose pages may call the HTTP server (default: none)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "HTTP_ALLOWED_HOSTS",
+          "description": "Comma-separated host names the HTTP server answers to",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "HTTP_ALLOW_UNAUTHENTICATED",
+          "description": "true turns the HTTP token off (not recommended)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
         }
       ]
     }

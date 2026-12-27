@@ -45,6 +45,11 @@ ENVIRONMENT VARIABLES:
   JOPLIN_SYNC_ENDPOINT       S3 endpoint URL
   JOPLIN_SYNC_FORCE_PATH_STYLE
                              Use path-style S3 URLs (true/false)
+  MCP_HTTP_TOKEN             Token HTTP clients must send (default: a new one, printed at every start).
+                             Not the Joplin API token.
+  HTTP_ALLOWED_ORIGINS       Web origins whose pages may call the HTTP server (default: none)
+  HTTP_ALLOWED_HOSTS         Host names the HTTP server answers to
+  HTTP_ALLOW_UNAUTHENTICATED true turns the HTTP token off (not recommended)
   LOG_LEVEL                  Log level: debug, info, warn, error (default: info)
 
 MODES:

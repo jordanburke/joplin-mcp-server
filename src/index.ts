@@ -146,7 +146,7 @@ async function main(): Promise<void> {
 
   if (isHttpMode) {
     process.stderr.write("Starting HTTP transport mode...\n")
-    await startHttpServer(manager, { httpPort, httpHost, endpoint: "/mcp" })
+    await startHttpServer(manager, { httpPort, httpHost })
   } else {
     process.stderr.write("Starting stdio transport mode...\n")
     await startStdioServer(manager)

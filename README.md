@@ -55,22 +55,26 @@ JOPLIN_HOST=192.168.0.40 JOPLIN_PORT=41184 npx joplin-mcp-server --token your_to
 
 ### Environment Variables
 
-| Variable                       | Description                                             | Default                |
-| ------------------------------ | ------------------------------------------------------- | ---------------------- |
-| `JOPLIN_TOKEN`                 | API token (required)                                    | --                     |
-| `JOPLIN_HOST`                  | Connect to existing Joplin at this host (skips sidecar) | --                     |
-| `JOPLIN_PORT`                  | Connect to existing Joplin on this port (skips sidecar) | --                     |
-| `JOPLIN_CLI`                   | Path to joplin CLI binary (overrides auto-detection)    | --                     |
-| `JOPLIN_PROFILE`               | Joplin data directory for sidecar mode                  | `~/.config/joplin-mcp` |
-| `JOPLIN_SYNC_TARGET`           | Sync target type                                        | `none`                 |
-| `JOPLIN_SYNC_PATH`             | Sync target URL/path                                    | --                     |
-| `JOPLIN_SYNC_USERNAME`         | Sync username/email                                     | --                     |
-| `JOPLIN_SYNC_PASSWORD`         | Sync password                                           | --                     |
-| `JOPLIN_SYNC_REGION`           | S3 region                                               | `us-east-1`            |
-| `JOPLIN_SYNC_ENDPOINT`         | S3 endpoint URL (for non-AWS providers)                 | AWS S3                 |
-| `JOPLIN_SYNC_FORCE_PATH_STYLE` | Use path-style S3 URLs (`true`/`false`)                 | `false`                |
-| `LOG_LEVEL`                    | Log level: debug, info, warn, error                     | `info`                 |
-| `JOPLIN_MCP_HTTP_HOST`         | HTTP interface to listen on (`--http-host` wins)        | `localhost`            |
+| Variable                       | Description                                                                                              | Default                |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `JOPLIN_TOKEN`                 | API token (required)                                                                                     | --                     |
+| `JOPLIN_HOST`                  | Connect to existing Joplin at this host (skips sidecar)                                                  | --                     |
+| `JOPLIN_PORT`                  | Connect to existing Joplin on this port (skips sidecar)                                                  | --                     |
+| `JOPLIN_CLI`                   | Path to joplin CLI binary (overrides auto-detection)                                                     | --                     |
+| `JOPLIN_PROFILE`               | Joplin data directory for sidecar mode                                                                   | `~/.config/joplin-mcp` |
+| `JOPLIN_SYNC_TARGET`           | Sync target type                                                                                         | `none`                 |
+| `JOPLIN_SYNC_PATH`             | Sync target URL/path                                                                                     | --                     |
+| `JOPLIN_SYNC_USERNAME`         | Sync username/email                                                                                      | --                     |
+| `JOPLIN_SYNC_PASSWORD`         | Sync password                                                                                            | --                     |
+| `JOPLIN_SYNC_REGION`           | S3 region                                                                                                | `us-east-1`            |
+| `JOPLIN_SYNC_ENDPOINT`         | S3 endpoint URL (for non-AWS providers)                                                                  | AWS S3                 |
+| `JOPLIN_SYNC_FORCE_PATH_STYLE` | Use path-style S3 URLs (`true`/`false`)                                                                  | `false`                |
+| `LOG_LEVEL`                    | Log level: debug, info, warn, error                                                                      | `info`                 |
+| `JOPLIN_MCP_HTTP_HOST`         | HTTP interface to listen on (`--http-host` wins)                                                         | `localhost`            |
+| `MCP_HTTP_TOKEN`               | Bearer token HTTP clients must send. Unset = a new one, printed at every start. Not the Joplin API token | -- (generated)         |
+| `HTTP_ALLOWED_ORIGINS`         | Comma-separated web origins whose pages may call the HTTP server                                         | --                     |
+| `HTTP_ALLOWED_HOSTS`           | Comma-separated host names the HTTP server answers to. Unset with a token = any                          | --                     |
+| `HTTP_ALLOW_UNAUTHENTICATED`   | `true` turns the HTTP token off. Not recommended                                                         | `false`                |
 
 ### Command Line Options
 
@@ -241,8 +245,19 @@ Claude Desktop does **not** support `${VAR}` expansion. Provide values directly:
 
 ```bash
 docker build -t joplin-mcp .
-docker run -e JOPLIN_TOKEN=your_token -p 3000:3000 joplin-mcp
+docker run -e JOPLIN_TOKEN=your_token -e MCP_HTTP_TOKEN=your-secret-token -p 127.0.0.1:3000:3000 joplin-mcp
 ```
+
+Connect to `http://localhost:3000/mcp` with the header `Authorization: Bearer your-secret-token`. To let other machines connect, publish the port as `-p 3000:3000`.
+
+### HTTP access
+
+HTTP mode requires a bearer token. stdio, the default, needs none.
+
+- **Set a token:** `MCP_HTTP_TOKEN=$(openssl rand -hex 32)`. Without one, the server creates a new token at every start and prints it to stderr.
+- **Send it:** `Authorization: Bearer <token>` on every request to `/mcp`. A request without it gets 401, and a wrong token gets 403. `/health` stays open for health checks.
+- **Browser clients:** list each web origin in `HTTP_ALLOWED_ORIGINS`, such as `http://localhost:6274`. No website may call the server by default.
+- **Turn the token off:** `HTTP_ALLOW_UNAUTHENTICATED=true`. Anyone who can reach the port can then read, change and delete your notes. Requests must still name localhost or a host in `HTTP_ALLOWED_HOSTS`.
 
 ## WSL Setup
 

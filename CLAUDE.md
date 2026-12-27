@@ -23,7 +23,7 @@ This is a TypeScript MCP (Model Context Protocol) server for Joplin note-taking 
 ### Core Components
 
 - **Main server** (`src/index.ts`): Entry point supporting stdio and HTTP transports
-- **Server** (`src/server.ts`): one somamcp server with every tool registered (`createJoplinServer`), served over stdio (`startStdioServer`) or Streamable HTTP (`startHttpServer`: stateless, public `/health`, localhost unless `--http-host`)
+- **Server** (`src/server.ts`): one somamcp server with every tool registered (`createJoplinServer`), served over stdio (`startStdioServer`) or Streamable HTTP (`startHttpServer`: stateless, bearer token required unless `HTTP_ALLOW_UNAUTHENTICATED=true` (`src/lib/http-access.ts`), public `/health`, localhost unless `--http-host`)
 - **Manager** (`src/server-core.ts`): `JoplinServerManager` connects to Joplin (starting the sidecar if needed) and runs the tools
 - **API Client** (`src/lib/joplin-api-client.ts`): functype `Http` client for the Joplin REST API with pagination; failures are a `JoplinRequestError` (read with `statusOf` / `joplinErrorOf` / `pathOf`)
 - **Tools** (`src/lib/tools/`): 16 Joplin tools following consistent BaseTool pattern, plus `sync` in the manager
