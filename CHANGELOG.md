@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-26
+
 ### Added
 
 - Each release now carries Claude Desktop bundles (`.mcpb`) for Windows x64, macOS on Apple
@@ -22,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Dependencies bumped: functype 2.6.1.
 - `pnpm build:mcpb` names the bundle for the system that built it, such as
   `joplin-mcp-server-<version>-darwin-arm64.mcpb`. Its manifest now lists only that system. The build
   also fails if `sqlite3` or `keytar` doesn't load, and it pins the `mcpb` packer to 2.1.2.
@@ -187,7 +190,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Earlier releases predate this changelog; see the
 [release history](https://github.com/jordanburke/joplin-mcp-server/releases) for details.
 
-[unreleased]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.5.0...HEAD
+[unreleased]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.6.0...HEAD
+[2.6.0]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.5.0...v2.6.0
 [2.5.0]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.3.3...v2.4.0
 [2.3.3]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.3.2...v2.3.3

@@ -49,7 +49,8 @@ class AttachFile extends BaseTool {
         throw new ToolError(`The file is over the ${formatSize(MAX_FILE_BYTES)} limit.`)
 
       const filename = cleanFilename(options.filename ?? remote?.name ?? "")
-      const mime = firstNonEmpty(options.mime_type, mimeFromFilename(filename), remote?.mime) ?? "application/octet-stream"
+      const mime =
+        firstNonEmpty(options.mime_type, mimeFromFilename(filename), remote?.mime) ?? "application/octet-stream"
 
       const created = (
         await this.apiClient.postFile<JoplinResource>(

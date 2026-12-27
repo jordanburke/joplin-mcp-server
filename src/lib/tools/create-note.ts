@@ -35,7 +35,7 @@ class CreateNote extends BaseTool {
 
     try {
       // Prepare the request body
-      const {tags} = options
+      const { tags } = options
       const requestBody: Omit<CreateNoteOptions, "tags"> = {}
 
       if (options.title) requestBody.title = options.title
