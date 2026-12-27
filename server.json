@@ -130,7 +130,7 @@
         },
         {
           "name": "HTTP_ALLOW_UNAUTHENTICATED",
-          "description": "true turns the HTTP token off (not recommended)",
+          "description": "true turns the HTTP token off if MCP_HTTP_TOKEN is unset (not recommended)",
           "isRequired": false,
           "format": "string",
           "isSecret": false

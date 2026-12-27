@@ -74,7 +74,7 @@ JOPLIN_HOST=192.168.0.40 JOPLIN_PORT=41184 npx joplin-mcp-server --token your_to
 | `MCP_HTTP_TOKEN`               | Bearer token HTTP clients must send. Unset = a new one, printed at every start. Not the Joplin API token | -- (generated)         |
 | `HTTP_ALLOWED_ORIGINS`         | Comma-separated web origins whose pages may call the HTTP server                                         | --                     |
 | `HTTP_ALLOWED_HOSTS`           | Comma-separated host names the HTTP server answers to. Unset with a token = any                          | --                     |
-| `HTTP_ALLOW_UNAUTHENTICATED`   | `true` turns the HTTP token off. Not recommended                                                         | `false`                |
+| `HTTP_ALLOW_UNAUTHENTICATED`   | `true` turns the HTTP token off if `MCP_HTTP_TOKEN` is unset. Not recommended                            | `false`                |
 
 ### Command Line Options
 
@@ -255,9 +255,9 @@ Connect to `http://localhost:3000/mcp` with the header `Authorization: Bearer yo
 HTTP mode requires a bearer token. stdio, the default, needs none.
 
 - **Set a token:** `MCP_HTTP_TOKEN=$(openssl rand -hex 32)`. Without one, the server creates a new token at every start and prints it to stderr.
-- **Send it:** `Authorization: Bearer <token>` on every request to `/mcp`. A request without it gets 401, and a wrong token gets 403. `/health` stays open for health checks.
+- **Send it:** `Authorization: Bearer <token>` on every request to `/mcp`. A request without it gets 401, and a wrong token gets 403. The server warns at startup if the token is under 16 characters. `/health` stays open for health checks.
 - **Browser clients:** list each web origin in `HTTP_ALLOWED_ORIGINS`, such as `http://localhost:6274`. No website may call the server by default.
-- **Turn the token off:** `HTTP_ALLOW_UNAUTHENTICATED=true`. Anyone who can reach the port can then read, change and delete your notes. Requests must still name localhost or a host in `HTTP_ALLOWED_HOSTS`.
+- **Turn the token off:** `HTTP_ALLOW_UNAUTHENTICATED=true`, with `MCP_HTTP_TOKEN` unset. A token that is set always counts. Anyone who can reach the port can then read, change and delete your notes. Requests must still name localhost or a host in `HTTP_ALLOWED_HOSTS`, which keeps websites out but not other machines.
 
 ## WSL Setup
 

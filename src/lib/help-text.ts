@@ -49,7 +49,7 @@ ENVIRONMENT VARIABLES:
                              Not the Joplin API token.
   HTTP_ALLOWED_ORIGINS       Web origins whose pages may call the HTTP server (default: none)
   HTTP_ALLOWED_HOSTS         Host names the HTTP server answers to
-  HTTP_ALLOW_UNAUTHENTICATED true turns the HTTP token off (not recommended)
+  HTTP_ALLOW_UNAUTHENTICATED true turns the HTTP token off if MCP_HTTP_TOKEN is unset (not recommended)
   LOG_LEVEL                  Log level: debug, info, warn, error (default: info)
 
 MODES:

@@ -1,15 +1,6 @@
-import { createServer, type SomaServerInstance, UserError } from "somamcp/node"
+import { createHttpAccess, createServer, type HttpAccess, type SomaServerInstance, UserError } from "somamcp/node"
 import { z } from "zod"
 
-import {
-  authenticateWith,
-  corsFor,
-  describeHttpAccess,
-  generateHttpToken,
-  type HttpAccess,
-  MCP_ENDPOINT,
-  readHttpAccess,
-} from "./lib/http-access.js"
 import { ToolError } from "./lib/tools/index.js"
 import { DEFAULT_SEARCH_LIMIT, MAX_SEARCH_LIMIT } from "./lib/tools/search-notes.js"
 import type { JoplinServerManager } from "./server-core.js"
@@ -45,7 +36,7 @@ export function createJoplinServer(manager: JoplinServerManager, access?: HttpAc
     enableIntrospection: false,
     // A note created with an inline image_data_url can be several MB. 10 MiB matches what FastMCP accepted.
     maxRequestBodySize: 10 * 1024 * 1024,
-    ...(access === undefined ? {} : { authenticate: authenticateWith(access) }),
+    ...(access === undefined ? {} : { authenticate: access.authenticate }),
   })
 
   // Add list_notebooks tool
@@ -261,28 +252,26 @@ export function createJoplinServer(manager: JoplinServerManager, access?: HttpAc
 }
 
 export async function startHttpServer(manager: JoplinServerManager, options: HttpServerOptions = {}): Promise<void> {
-  const access = readHttpAccess(process.env, generateHttpToken)
+  const access = createHttpAccess({ risk: "including changing and deleting notes" })
   const server = createJoplinServer(manager, access)
 
   const port = options.httpPort ?? 3000
   // A blank host would listen on every interface, so it falls back to localhost too.
   const host = options.httpHost !== undefined && options.httpHost.trim() !== "" ? options.httpHost : "localhost"
 
-  describeHttpAccess(access, host, "including changing and deleting notes", process.env).forEach((line) =>
-    process.stderr.write(`${line}\n`),
-  )
+  access.describe(host).forEach((line) => process.stderr.write(`${line}\n`))
 
   await server.start({
     transportType: "httpStream",
     httpStream: {
       host,
       port,
-      endpoint: MCP_ENDPOINT,
-      cors: corsFor(access),
+      endpoint: "/mcp",
+      cors: access.cors,
     },
   })
 
-  process.stderr.write(`somamcp server running on http://${host}:${port}${MCP_ENDPOINT}\n`)
+  process.stderr.write(`somamcp server running on http://${host}:${port}/mcp\n`)
 }
 
 export async function startStdioServer(manager: JoplinServerManager): Promise<void> {

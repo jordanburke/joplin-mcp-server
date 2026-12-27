@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - HTTP mode now requires a bearer token. Up to 2.6.0, anyone who could reach the port could read,
   change and delete notes. stdio, the default, was not affected. Set `MCP_HTTP_TOKEN` and send
   `Authorization: Bearer <token>`. Without it, the server prints a new token at every start.
-  `HTTP_ALLOW_UNAUTHENTICATED=true` turns the token off.
+  `HTTP_ALLOW_UNAUTHENTICATED=true` turns the token off, unless `MCP_HTTP_TOKEN` is set. The check is
+  `createHttpAccess` from somamcp 2.22.0.
 - With the token off, requests must name localhost or a host in `HTTP_ALLOWED_HOSTS`, and web pages
   may call the server only from `HTTP_ALLOWED_ORIGINS`.
 - The Docker examples publish the port on `127.0.0.1` only.
