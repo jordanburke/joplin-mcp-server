@@ -87,7 +87,7 @@ Can be set via `.env` file, shell environment, or command-line arguments.
 1. Make changes to TypeScript files in `src/`
 2. Run `pnpm validate` to check everything (format + lint + test + build)
 3. Test HTTP mode: `pnpm serve:dev:http`
-4. Test with MCP Inspector at `http://localhost:3000/mcp`
+4. Test with MCP Inspector at `http://localhost:3000/mcp`, sending `Authorization: Bearer <token>` (the server prints a token at startup unless `MCP_HTTP_TOKEN` is set)
 5. Link for local testing: `npm link && npx joplin-mcp-server --help`
 
 ### Code Style

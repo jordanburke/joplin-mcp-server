@@ -257,10 +257,10 @@ importers:
         version: 6.1.6
       ts-builds:
         specifier: ^5.3.1
-        version: 5.3.1(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(tsdown@0.23.12(tsx@4.23.16)(typescript@6.0.3))(vite@8.3.8(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+        version: 5.3.1(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(tsdown@0.23.13(tsx@4.23.16)(typescript@6.0.3))(vite@8.3.8(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
       tsdown:
-        specifier: ^0.23.12
-        version: 0.23.12(tsx@4.23.16)(typescript@6.0.3)
+        specifier: ^0.23.13
+        version: 0.23.13(tsx@4.23.16)(typescript@6.0.3)
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
@@ -4298,14 +4298,14 @@ packages:
     resolution: {integrity: sha512-NoZ4roiN7LnbKn9QqE1amc9DJfzvZXxF4xDavcOWt1BPkdx+m+0gJuPM+S0vCe7zTJMYUP0R8pO2XMr+Y8oLIg==}
     engines: {node: '>=6'}
 
-  tsdown@0.23.12:
-    resolution: {integrity: sha512-WTzOcIIaQJtrJEgclNUz9pIzBrUZOtb5qjX+0cK+WibMETdwd5GybihvTJkWpqRwtRYB1E6vBs8jCCowKCMCIQ==}
+  tsdown@0.23.13:
+    resolution: {integrity: sha512-7xwZtXbEtvHYRJw72asmg1y3Z4Yv+4g6j6ASt4lfudkyHYOBAXno7AgXxVZZtDV1VP2AesKEKpBsi3UE3rUgrg==}
     engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
     hasBin: true
     peerDependencies:
       '@arethetypeswrong/core': ^0.18.1
-      '@tsdown/css': 0.23.12
-      '@tsdown/exe': 0.23.12
+      '@tsdown/css': 0.23.13
+      '@tsdown/exe': 0.23.13
       '@vitejs/devtools': '*'
       publint: ^0.3.8
       tsx: '*'
@@ -8874,7 +8874,7 @@ snapshots:
 
   tree-kit@0.8.10: {}
 
-  ts-builds@5.3.1(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(tsdown@0.23.12(tsx@4.23.16)(typescript@6.0.3))(vite@8.3.8(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)):
+  ts-builds@5.3.1(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(tsdown@0.23.13(tsx@4.23.16)(typescript@6.0.3))(vite@8.3.8(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)):
     dependencies:
       '@typescript/native': typescript@7.1.2
       '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
@@ -8890,7 +8890,7 @@ snapshots:
       typescript: 6.0.3
       vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(vite@8.3.8(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
     optionalDependencies:
-      tsdown: 0.23.12(tsx@4.23.16)(typescript@6.0.3)
+      tsdown: 0.23.13(tsx@4.23.16)(typescript@6.0.3)
       vite: 8.3.8(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
     transitivePeerDependencies:
       - '@astrojs/compiler-rs'
@@ -8941,7 +8941,7 @@ snapshots:
       minimist: 1.2.8
       strip-bom: 3.0.0
 
-  tsdown@0.23.12(tsx@4.23.16)(typescript@6.0.3):
+  tsdown@0.23.13(tsx@4.23.16)(typescript@6.0.3):
     dependencies:
       cac: 7.1.1
       defu: 6.1.7
