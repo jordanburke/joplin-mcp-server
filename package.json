@@ -55,7 +55,7 @@
     "test:manual:delete-folder": "tsx tests/manual/delete-folder.test.ts",
     "test:manual:list-notebooks": "tsx tests/manual/list-notebooks.test.ts",
     "docker:build": "docker build -t joplin-mcp .",
-    "docker:run": "docker run -e JOPLIN_TOKEN=$JOPLIN_TOKEN -p 3000:3000 joplin-mcp",
+    "docker:run": "docker run -e JOPLIN_TOKEN=$JOPLIN_TOKEN -e MCP_HTTP_TOKEN=$MCP_HTTP_TOKEN -p 127.0.0.1:3000:3000 joplin-mcp",
     "build:mcpb": "pnpm build && node scripts/build-mcpb.mjs",
     "check:package": "node scripts/check-package-contents.mjs",
     "check:versions": "tsx scripts/check-versions.ts",
@@ -87,7 +87,7 @@
     "functype": "^2.6.1",
     "functype-os": "^2.6.1",
     "joplin": "^3.7.1",
-    "somamcp": "^2.21.0",
+    "somamcp": "^2.22.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -100,7 +100,7 @@
     "oxlint-tsgolint": "7.1.2000",
     "rimraf": "^6.1.6",
     "ts-builds": "^5.3.1",
-    "tsdown": "^0.23.12",
+    "tsdown": "^0.23.13",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"

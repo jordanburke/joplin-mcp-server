@@ -1,4 +1,4 @@
-import { createServer, type SomaServerInstance, UserError } from "somamcp/node"
+import { createHttpAccess, createServer, type HttpAccess, type SomaServerInstance, UserError } from "somamcp/node"
 import { z } from "zod"
 
 import { ToolError } from "./lib/tools/index.js"
@@ -24,12 +24,11 @@ export type HttpServerOptions = {
   httpPort?: number
   /** The interface to listen on. Defaults to localhost; the Docker image passes 0.0.0.0. */
   httpHost?: string
-  endpoint?: string
 }
 
-/** The Joplin MCP server, with every tool registered. Both transports serve this same server. */
+/** The Joplin MCP server, with every tool registered. Both transports serve this same server; HTTP passes `access`. */
 // No telemetry: a tool call's input and output are the user's notes, and nothing should copy them to disk.
-export function createJoplinServer(manager: JoplinServerManager): SomaServerInstance {
+export function createJoplinServer(manager: JoplinServerManager, access?: HttpAccess): SomaServerInstance {
   // The `info` introspection tool is left out, so the tool list is exactly Joplin's 17 tools.
   const server = createServer({
     name: "joplin-mcp-server",
@@ -37,6 +36,7 @@ export function createJoplinServer(manager: JoplinServerManager): SomaServerInst
     enableIntrospection: false,
     // A note created with an inline image_data_url can be several MB. 10 MiB matches what FastMCP accepted.
     maxRequestBodySize: 10 * 1024 * 1024,
+    ...(access === undefined ? {} : { authenticate: access.authenticate }),
   })
 
   // Add list_notebooks tool
@@ -252,23 +252,26 @@ export function createJoplinServer(manager: JoplinServerManager): SomaServerInst
 }
 
 export async function startHttpServer(manager: JoplinServerManager, options: HttpServerOptions = {}): Promise<void> {
-  const server = createJoplinServer(manager)
+  const access = createHttpAccess({ risk: "including changing and deleting notes" })
+  const server = createJoplinServer(manager, access)
 
   const port = options.httpPort ?? 3000
   // A blank host would listen on every interface, so it falls back to localhost too.
   const host = options.httpHost !== undefined && options.httpHost.trim() !== "" ? options.httpHost : "localhost"
-  const endpoint = options.endpoint ?? "/mcp"
+
+  access.describe(host).forEach((line) => process.stderr.write(`${line}\n`))
 
   await server.start({
     transportType: "httpStream",
     httpStream: {
       host,
       port,
-      endpoint: endpoint as `/${string}`,
+      endpoint: "/mcp",
+      cors: access.cors,
     },
   })
 
-  process.stderr.write(`somamcp server running on http://${host}:${port}${endpoint}\n`)
+  process.stderr.write(`somamcp server running on http://${host}:${port}/mcp\n`)
 }
 
 export async function startStdioServer(manager: JoplinServerManager): Promise<void> {

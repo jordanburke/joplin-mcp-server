@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-27
+
+### Security
+
+- HTTP mode now requires a bearer token. Up to 2.6.0, anyone who could reach the port could read,
+  change and delete notes. stdio, the default, was not affected. Set `MCP_HTTP_TOKEN` and send
+  `Authorization: Bearer <token>`. Without it, the server prints a new token at every start.
+  `HTTP_ALLOW_UNAUTHENTICATED=true` turns the token off, unless `MCP_HTTP_TOKEN` is set. The check is
+  `createHttpAccess` from somamcp 2.22.0.
+- With the token off, requests must name localhost or a host in `HTTP_ALLOWED_HOSTS`, and web pages
+  may call the server only from `HTTP_ALLOWED_ORIGINS`.
+- The Docker examples publish the port on `127.0.0.1` only.
+
 ## [2.6.0] - 2026-12-26
 
 ### Added
@@ -190,7 +203,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Earlier releases predate this changelog; see the
 [release history](https://github.com/jordanburke/joplin-mcp-server/releases) for details.
 
-[unreleased]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.6.0...HEAD
+[unreleased]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.7.0...HEAD
+[2.7.0]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.6.0...v2.7.0
 [2.6.0]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.5.0...v2.6.0
 [2.5.0]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/jordanburke/joplin-mcp-server/compare/v2.3.3...v2.4.0

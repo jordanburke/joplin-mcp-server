@@ -23,7 +23,7 @@ This is a TypeScript MCP (Model Context Protocol) server for Joplin note-taking 
 ### Core Components
 
 - **Main server** (`src/index.ts`): Entry point supporting stdio and HTTP transports
-- **Server** (`src/server.ts`): one somamcp server with every tool registered (`createJoplinServer`), served over stdio (`startStdioServer`) or Streamable HTTP (`startHttpServer`: stateless, public `/health`, localhost unless `--http-host`)
+- **Server** (`src/server.ts`): one somamcp server with every tool registered (`createJoplinServer`), served over stdio (`startStdioServer`) or Streamable HTTP (`startHttpServer`: stateless, bearer token required unless `HTTP_ALLOW_UNAUTHENTICATED=true` (somamcp's `createHttpAccess`), public `/health`, localhost unless `--http-host`)
 - **Manager** (`src/server-core.ts`): `JoplinServerManager` connects to Joplin (starting the sidecar if needed) and runs the tools
 - **API Client** (`src/lib/joplin-api-client.ts`): functype `Http` client for the Joplin REST API with pagination; failures are a `JoplinRequestError` (read with `statusOf` / `joplinErrorOf` / `pathOf`)
 - **Tools** (`src/lib/tools/`): 16 Joplin tools following consistent BaseTool pattern, plus `sync` in the manager
@@ -63,6 +63,7 @@ Environment variables (all optional with sensible defaults):
 - `JOPLIN_PORT`: Joplin port (default: 41184)
 - `JOPLIN_TOKEN`: API token from Joplin Web Clipper (required)
 - `LOG_LEVEL`: Logging verbosity (debug, info, warn, error)
+- `MCP_HTTP_TOKEN`, `HTTP_ALLOWED_ORIGINS`, `HTTP_ALLOWED_HOSTS`, `HTTP_ALLOW_UNAUTHENTICATED`: who may call the HTTP server (see the README)
 
 Can be set via `.env` file, shell environment, or command-line arguments.
 
@@ -87,7 +88,7 @@ Can be set via `.env` file, shell environment, or command-line arguments.
 1. Make changes to TypeScript files in `src/`
 2. Run `pnpm validate` to check everything (format + lint + test + build)
 3. Test HTTP mode: `pnpm serve:dev:http`
-4. Test with MCP Inspector at `http://localhost:3000/mcp`
+4. Test with MCP Inspector at `http://localhost:3000/mcp`, sending `Authorization: Bearer <token>` (the server prints a token at startup unless `MCP_HTTP_TOKEN` is set)
 5. Link for local testing: `npm link && npx joplin-mcp-server --help`
 
 ### Code Style
