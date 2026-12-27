@@ -37,4 +37,11 @@ describe("--http-host", () => {
     process.argv = ["node", "index.js", "--transport", "http"]
     expect(parseArgs().httpHost).toBe("0.0.0.0")
   })
+
+  it("treats blank sync variables as unset, as the Docker image sets them", () => {
+    vi.stubEnv("JOPLIN_SYNC_TARGET", "")
+    const blank = parseArgs()
+    vi.stubEnv("JOPLIN_SYNC_TARGET", undefined)
+    expect(blank).toEqual(parseArgs())
+  })
 })

@@ -57,3 +57,19 @@ jobs:
       - name: Check version consistency
         if: matrix.node-version == '24.x'
         run: pnpm check:versions
+
+  # The image builds from source, so a change to the build or the dependencies can break it.
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Build the image
+        run: docker build -t joplin-mcp .
+
+      - name: Check it starts and can read PDFs
+        run: |
+          docker run -d --name joplin-mcp -p 3000:3000 joplin-mcp
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:3000/health || { docker logs joplin-mcp; exit 1; }
+          docker exec joplin-mcp sh -c 'command -v joplin pdftotext pdftoppm'

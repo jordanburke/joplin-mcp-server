@@ -4,6 +4,7 @@ import BaseTool, { extractJoplinErrorMessage, ToolError } from "./base-tool.js"
 
 type NotebookNotesResponse = {
   items: JoplinNote[]
+  has_more?: boolean
 }
 
 class ReadNotebook extends BaseTool {
@@ -32,10 +33,12 @@ class ReadNotebook extends BaseTool {
       }
 
       // Get all notes in this notebook
-      const notes = this.unwrap(
-        await this.apiClient.get<NotebookNotesResponse>(`/folders/${notebookId}/notes`, {
-          query: { fields: "id,title,updated_time,is_todo,todo_completed" },
-        }),
+      const notes = await this.collectPages<JoplinNote, NotebookNotesResponse>(async (page) =>
+        this.unwrap(
+          await this.apiClient.get<NotebookNotesResponse>(`/folders/${notebookId}/notes`, {
+            query: { fields: "id,title,updated_time,is_todo,todo_completed", page },
+          }),
+        ),
       )
 
       const notesLoadError = extractJoplinErrorMessage(notes)

@@ -2,14 +2,21 @@ import { Either } from "functype"
 
 import JoplinAPIClient from "./lib/joplin-api-client.js"
 import type { JoplinSidecar } from "./lib/joplin-sidecar.js"
+import type { AttachFileOptions } from "./lib/tools/attach-file.js"
+import type { AttachmentContent } from "./lib/tools/download-attachment.js"
 import {
+  AttachFile,
   CreateFolder,
   CreateNote,
   DeleteFolder,
   DeleteNote,
+  DownloadAttachment,
   EditFolder,
   EditNote,
+  EditNoteTags,
+  ListNoteAttachments,
   ListNotebooks,
+  ListTags,
   ReadMultiNote,
   ReadNote,
   ReadNotebook,
@@ -40,6 +47,11 @@ export class JoplinServerManager {
     editFolder: EditFolder
     deleteNote: DeleteNote
     deleteFolder: DeleteFolder
+    listTags: ListTags
+    editNoteTags: EditNoteTags
+    listNoteAttachments: ListNoteAttachments
+    downloadAttachment: DownloadAttachment
+    attachFile: AttachFile
   }
 
   constructor(config: JoplinServerConfig) {
@@ -62,6 +74,11 @@ export class JoplinServerManager {
       editFolder: new EditFolder(this.apiClient),
       deleteNote: new DeleteNote(this.apiClient),
       deleteFolder: new DeleteFolder(this.apiClient),
+      listTags: new ListTags(this.apiClient),
+      editNoteTags: new EditNoteTags(this.apiClient),
+      listNoteAttachments: new ListNoteAttachments(this.apiClient),
+      downloadAttachment: new DownloadAttachment(this.apiClient),
+      attachFile: new AttachFile(this.apiClient),
     }
   }
 
@@ -111,9 +128,9 @@ export class JoplinServerManager {
     return await this.tools.listNotebooks.call()
   }
 
-  async searchNotes(query: string): Promise<string> {
+  async searchNotes(query: string, limit?: number): Promise<string> {
     await this.ensureConnected()
-    return await this.tools.searchNotes.call(query)
+    return await this.tools.searchNotes.call(query, limit)
   }
 
   async readNotebook(notebookId: string): Promise<string> {
@@ -138,6 +155,7 @@ export class JoplinServerManager {
     parent_id?: string | undefined
     is_todo?: boolean | undefined
     image_data_url?: string | undefined
+    tags?: string[] | undefined
   }): Promise<string> {
     await this.ensureConnected()
     return await this.tools.createNote.call(params)
@@ -183,6 +201,35 @@ export class JoplinServerManager {
   }): Promise<string> {
     await this.ensureConnected()
     return await this.tools.deleteFolder.call(params)
+  }
+
+  async listTags(): Promise<string> {
+    await this.ensureConnected()
+    return await this.tools.listTags.call()
+  }
+
+  async editNoteTags(params: {
+    note_id: string
+    add?: string[] | undefined
+    remove?: string[] | undefined
+  }): Promise<string> {
+    await this.ensureConnected()
+    return await this.tools.editNoteTags.call(params)
+  }
+
+  async listNoteAttachments(noteId: string): Promise<string> {
+    await this.ensureConnected()
+    return await this.tools.listNoteAttachments.call(noteId)
+  }
+
+  async downloadAttachment(resourceId: string): Promise<AttachmentContent> {
+    await this.ensureConnected()
+    return await this.tools.downloadAttachment.read(resourceId)
+  }
+
+  async attachFile(params: AttachFileOptions): Promise<string> {
+    await this.ensureConnected()
+    return await this.tools.attachFile.call(params)
   }
 
   async sync(): Promise<string> {

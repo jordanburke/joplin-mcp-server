@@ -26,9 +26,11 @@ This is a TypeScript MCP (Model Context Protocol) server for Joplin note-taking 
 - **Server** (`src/server.ts`): one somamcp server with every tool registered (`createJoplinServer`), served over stdio (`startStdioServer`) or Streamable HTTP (`startHttpServer`: stateless, public `/health`, localhost unless `--http-host`)
 - **Manager** (`src/server-core.ts`): `JoplinServerManager` connects to Joplin (starting the sidecar if needed) and runs the tools
 - **API Client** (`src/lib/joplin-api-client.ts`): functype `Http` client for the Joplin REST API with pagination; failures are a `JoplinRequestError` (read with `statusOf` / `joplinErrorOf` / `pathOf`)
-- **Tools** (`src/lib/tools/`): 11 Joplin tools following consistent BaseTool pattern
+- **Tools** (`src/lib/tools/`): 16 Joplin tools following consistent BaseTool pattern, plus `sync` in the manager
   - list-notebooks, search-notes, read-notebook, read-note, read-multinote
   - create-note, create-folder, edit-note, edit-folder, delete-note, delete-folder
+  - list-tags, edit-note-tags (shared code in `tag-helpers.ts`)
+  - list-note-attachments, download-attachment, attach-file (shared code in `attachment-helpers.ts`)
 - **CLI** (`src/bin.ts`): CLI entry point for npx execution
 - **Utilities**:
   - `src/lib/parse-args.ts`: Command-line argument and environment variable parsing

@@ -296,14 +296,16 @@ function parseArgs(): ParsedArgs {
   // Handle sync args. --sync-path stays unexpanded here: only the filesystem
   // target is a real path. Expanding a WebDAV URL or an S3 bucket name would
   // rewrite any $var it contains to the empty string.
-  const syncTarget = extractArg(args, "--sync-target").orElse(() => Option(process.env.JOPLIN_SYNC_TARGET))
-  const syncPath = extractArg(args, "--sync-path").orElse(() => Option(process.env.JOPLIN_SYNC_PATH))
-  const syncUsername = extractArg(args, "--sync-username").orElse(() => Option(process.env.JOPLIN_SYNC_USERNAME))
-  const syncPassword = extractArg(args, "--sync-password").orElse(() => Option(process.env.JOPLIN_SYNC_PASSWORD))
-  const syncRegion = extractArg(args, "--sync-region").orElse(() => Option(process.env.JOPLIN_SYNC_REGION))
-  const syncEndpoint = extractArg(args, "--sync-endpoint").orElse(() => Option(process.env.JOPLIN_SYNC_ENDPOINT))
+  // The Docker image and compose files set unused options to "", which means unset.
+  const envValue = (name: string): Option<string> => Option(process.env[name]).filter(isNotBlank)
+  const syncTarget = extractArg(args, "--sync-target").orElse(() => envValue("JOPLIN_SYNC_TARGET"))
+  const syncPath = extractArg(args, "--sync-path").orElse(() => envValue("JOPLIN_SYNC_PATH"))
+  const syncUsername = extractArg(args, "--sync-username").orElse(() => envValue("JOPLIN_SYNC_USERNAME"))
+  const syncPassword = extractArg(args, "--sync-password").orElse(() => envValue("JOPLIN_SYNC_PASSWORD"))
+  const syncRegion = extractArg(args, "--sync-region").orElse(() => envValue("JOPLIN_SYNC_REGION"))
+  const syncEndpoint = extractArg(args, "--sync-endpoint").orElse(() => envValue("JOPLIN_SYNC_ENDPOINT"))
   const syncForcePathStyle = extractArg(args, "--sync-force-path-style").orElse(() =>
-    Option(process.env.JOPLIN_SYNC_FORCE_PATH_STYLE),
+    envValue("JOPLIN_SYNC_FORCE_PATH_STYLE"),
   )
 
   // Build and validate sync target, then expand the one field that is a path.

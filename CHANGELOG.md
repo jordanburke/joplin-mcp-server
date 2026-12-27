@@ -11,12 +11,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Each release now carries Claude Desktop bundles (`.mcpb`) for Windows x64, macOS on Apple
   Silicon, and Linux x64. A new workflow builds each one on its own system.
+- Tags: `list_tags` and `edit_note_tags`, a `tags` option on `create_note`, and a `Tags:` line in
+  `read_note`. Thanks to [@andersonmarcelino](https://github.com/andersonmarcelino) for these, the
+  attachment tools and the pagination fix ([#21]).
+- Attachments: `list_note_attachments`, `download_attachment` (text, images and PDFs) and
+  `attach_file` (from a public URL or base64 data), up to 25 MB. Reading PDFs needs poppler, which
+  the Docker image includes ([#21]).
+- `search_notes` takes a `limit`, up to 1,000 notes. The default is 100, and the result now says when
+  more notes match ([#21]).
 
 ### Changed
 
 - `pnpm build:mcpb` names the bundle for the system that built it, such as
   `joplin-mcp-server-<version>-darwin-arm64.mcpb`. Its manifest now lists only that system. The build
   also fails if `sqlite3` or `keytar` doesn't load, and it pins the `mcpb` packer to 2.1.2.
+- The Docker image builds from source, so `docker build .` no longer needs a prebuilt `dist/`. Set
+  `JOPLIN_MCP_HTTP_HOST` to change the address it listens on ([#21]).
+
+### Fixed
+
+- The Docker image exited at startup unless a sync target was set. A blank `JOPLIN_SYNC_*` variable now
+  counts as unset ([#21]).
+- `read_notebook` stopped at 100 notes. It now lists every note in the notebook ([#21]).
 
 ## [2.5.0] - 2026-12-21
 
@@ -190,5 +206,6 @@ Earlier releases predate this changelog; see the
 [#7]: https://github.com/jordanburke/joplin-mcp-server/pull/7
 [#8]: https://github.com/jordanburke/joplin-mcp-server/pull/8
 [#9]: https://github.com/jordanburke/joplin-mcp-server/issues/9
+[#21]: https://github.com/jordanburke/joplin-mcp-server/pull/21
 [#23]: https://github.com/jordanburke/joplin-mcp-server/pull/23
 [#24]: https://github.com/jordanburke/joplin-mcp-server/pull/24
